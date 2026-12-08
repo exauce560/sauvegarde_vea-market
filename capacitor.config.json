@@ -1,5 +1,11 @@
 {
   "appId": "com.veamarket.com",
   "appName": "vea-market",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
 }

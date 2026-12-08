@@ -139,9 +139,9 @@ a{color:inherit;text-decoration:none}
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, doc, getDoc, updateDoc, arrayRemove, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { initializeApp } from "firebase/app";
+import { getFirestore, doc, getDoc, updateDoc, arrayRemove, arrayUnion } from "firebase/firestore";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc", authDomain: "v-ea-fb4c4.firebaseapp.com",
@@ -152,13 +152,20 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const DOC_ROOT = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
-const COLS = ["acheteurs", "vendeurs", "vendeurs_clients"];
+const COLS = ["acheteurs", "vendeurs", "vendeurs_clients" ];
+const SHOP_COLS = ["vendeurs", "vendeurs_clients" ];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const sv = (f) => f?.stringValue || "";
-const localFavs = () => { try { return JSON.parse(localStorage.getItem("userFavorites") || "[]"); } catch (_) { return []; } };
+const localFavs = () => {
+  try {
+    const a = JSON.parse(localStorage.getItem("userFavorites") || "[]");
+    const b = (JSON.parse(localStorage.getItem("vea_profil_cache")) || {}).favoris || [];
+    return [...new Set([...a, ...b])];
+  } catch (_) { return []; }
+};
 const localSave = (a) => { try { localStorage.setItem("userFavorites", JSON.stringify(a)); } catch (_) {} };
 
 let items = [], user = null, curCol = null;
@@ -216,9 +223,9 @@ async function charger(ids) {
   const vids = [...new Set(prods.map((p) => p.d.vendeurId).filter(Boolean))];
   if (vids.length && auth.currentUser) {
     try {
-      for (let i = 0; i < vids.length; i += 40) {
-        const lot = vids.slice(i, i + 40);
-        const found = await batchGet(lot.flatMap((v) => [`vendeurs/${v}`, `vendeurs_clients/${v}`]), ["shopName", "nomBoutique", "nom", "whatsapp", "telephone"]);
+      for (let i = 0; i < vids.length; i += 30) {
+        const lot = vids.slice(i, i + 30);
+        const found = await batchGet(lot.flatMap((v) => SHOP_COLS.map((c) => `${c}/${v}`)), ["shopName", "nomBoutique", "nom", "whatsapp", "telephone"]);
         found.forEach((x) => {
           const id = x.path.split("/")[1];
           if (shops[id] && !x.path.startsWith("vendeurs/")) return;

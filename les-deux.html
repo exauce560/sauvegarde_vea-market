@@ -358,9 +358,14 @@
   </script>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import { getAuth, signInWithPopup, signOut, GoogleAuthProvider} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeApp } from "firebase/app";
+    import { initializeFirestore, doc, getDoc, setDoc } from "firebase/firestore";
+    import { initializeAuth, indexedDBLocalPersistence, getAuth, signInWithPopup, signInWithCredential, signOut, GoogleAuthProvider } from "firebase/auth";
+    import { Capacitor } from "@capacitor/core";
+    import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
+
+    const dbg = (m) => console.log("[VEA]", m);
+    const dbgErr = (tag, e) => console.error("[VEA]", tag, e);
 
     const firebaseConfig = {
       apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc",
@@ -373,14 +378,47 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
+const avecTimeout = (p, ms, label) =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("TIMEOUT " + label + " (" + ms / 1000 + "s)")), ms))]);
+dbg("natif=" + Capacitor.isNativePlatform() + " plateforme=" + Capacitor.getPlatform() + " origine=" + location.origin);
+
+const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
+const provider = new GoogleAuthProvider();
+
+async function googleSignIn() {
+  if (Capacitor.isNativePlatform()) {
+    dbg("1) ouverture du sélecteur Google...");
+    const result = await avecTimeout(FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false }), 90000, "plugin Google");
+    dbg("2) plugin OK. email=" + (result.user && result.user.email) + " idToken=" + (result.credential && result.credential.idToken ? "OUI" : "NON"));
+    const idToken = result.credential && result.credential.idToken;
+    if (!idToken) throw new Error("no-id-token");
+    dbg("3) signInWithCredential...");
+    const cred = await avecTimeout(signInWithCredential(auth, GoogleAuthProvider.credential(idToken)), 15000, "signInWithCredential");
+    dbg("4) Firebase OK uid=" + cred.user.uid);
+    return cred.user;
+  }
+  const result = await signInWithPopup(auth, provider);
+  return result.user;
+}
+
+async function fullSignOut() {
+  try { await signOut(auth); } catch (e) { dbgErr("signOut web", e); }
+  if (Capacitor.isNativePlatform()) {
+    try { await FirebaseAuthentication.signOut(); } catch (e) { dbgErr("signOut natif", e); }
+  }
+}
     // Vérifie si ce compte Google existe déjà dans l'un des 3 types de compte
 async function compteExisteDeja(uid) {
+  dbg("5) vérification : le compte existe-t-il déjà ?");
   const collections = ["acheteurs", "vendeurs", "vendeurs_clients"];
-  const reponses = await Promise.all(collections.map((c) => getDoc(doc(db, c, uid))));
-  return reponses.some((s) => s.exists());
+  const reponses = await avecTimeout(
+    Promise.all(collections.map((c) => getDoc(doc(db, c, uid)))), 15000, "Firestore getDoc");
+  const existe = reponses.some((s) => s.exists());
+  dbg("6) Firestore OK, compte déjà existant = " + existe);
+  return existe;
 }
 
 const MSG_EXISTE = (navigator.language || "fr").toLowerCase().startsWith("fr")
@@ -391,8 +429,9 @@ const MSG_EXISTE = (navigator.language || "fr").toLowerCase().startsWith("fr")
       const vendorClientRef = doc(db, "vendeurs_clients", user.uid);
 
       if (await compteExisteDeja(user.uid)) {
+        dbg("7) compte déjà existant → déconnexion");
         showToast(MSG_EXISTE, "error");
-        await signOut(auth);
+        await fullSignOut();
         return;
       }
 
@@ -418,23 +457,21 @@ const MSG_EXISTE = (navigator.language || "fr").toLowerCase().startsWith("fr")
 
       const finalPhotoUrl = uploadedAvatarBase64 || user.photoURL || "";
 
-      await setDoc(vendorClientRef, {
+      dbg("8) écriture du compte dans Firestore...");
+      await avecTimeout(setDoc(vendorClientRef, {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName,
         role: "vendeur_client",
         shopName: shopName,
-        address: {
-          country: country,
-          province: province,
-          city: city
-        },
+        address: { country: country, province: province, city: city },
         description: description,
         whatsapp: whatsapp,
         socialLinks: socialLinks,
         photoUrl: finalPhotoUrl,
         createdAt: new Date()
-      });
+      }), 20000, "setDoc");
+      dbg("9) compte enregistré, redirection dans 1,5 s");
 
       showToast("Compte Vendeur-Client enregistré avec succès !", "success");
 
@@ -460,21 +497,12 @@ document.getElementById('btn-submit').addEventListener('click', async () => {
 
   try {
     // Connexion Google uniquement par popup
-    const result = await signInWithPopup(auth, provider);
-
-    // Enregistrement du compte Vendeur-Client
-    await saveVendorClientData(result.user);
+        const user = await googleSignIn();
+        await saveVendorClientData(user);
 
   } catch (error) {
-    console.error("Erreur de connexion Google :", error);
-
-    if (error.code === "auth/popup-blocked") {
-      showToast("Popup bloqué. Autorise les fenêtres contextuelles.", "error");
-    } else if (error.code === "auth/popup-closed-by-user") {
-      showToast("Connexion annulée.", "error");
-    } else {
-      showToast("Erreur lors de la connexion avec Google.", "error");
-    }
+    dbgErr("BOUTON", error);
+    showToast((error.code || "") + " " + (error.message || "erreur"), "error");
   } finally {
     button.disabled = false;
   }

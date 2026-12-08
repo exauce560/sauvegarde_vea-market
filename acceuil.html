@@ -32,7 +32,6 @@
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      transition: background-color 0.3s ease, color 0.3s ease;
     }
 
     body {
@@ -823,6 +822,60 @@
  * {
     -webkit-tap-highlight-color: transparent;
  }
+    /* ---- Pubs sponsorisées dans le fil ---- */
+    .pub-card { grid-column: 1 / -1; border-radius: 18px; overflow: hidden; background: var(--search-bg); box-shadow: var(--shadow); cursor: pointer; }
+    .pub-wrap { position: relative; }
+    .pub-slides { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; aspect-ratio: 16 / 9; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+    .pub-slides::-webkit-scrollbar { display: none; }
+    .pub-slides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; background: var(--border-color); }
+    .pub-tag { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(0,0,0,.55); color: #fff; font-size: .65rem; font-weight: 700; padding: 3px 9px; border-radius: 10px; }
+    .pub-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; z-index: 2; pointer-events: none; }
+    .pub-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.5); }
+    .pub-dots i.on { background: #fff; }
+    .pub-body { padding: 10px 14px 14px; display: flex; align-items: center; gap: 10px; }
+    .pub-txt { flex: 1; min-width: 0; }
+    .pub-txt strong { display: block; font-size: .95rem; }
+    .pub-txt span { display: block; font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pub-cta { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-weight: 800; font-size: .78rem; padding: 9px 14px; border-radius: 12px; white-space: nowrap; }
+/* ---- Fluidité du défilement ---- */
+*, *::before, *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Popup Premium : vraiment inactive quand elle est cachée */
+.ad-toast-overlay {
+  visibility: hidden;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.4s;
+}
+.ad-toast-overlay.show {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.ad-icon-container { animation: none; }
+.ad-toast-overlay.show .ad-icon-container { animation: pulse-gold 2s infinite; }
+
+/* Pas d'effet "hover" collé après un tap sur mobile */
+.product-card { transition: none; }
+.product-card:hover { transform: none; }
+@media (hover: hover) {
+  .product-card:hover { transform: translateY(-2px); }
+}
+
+/* ---- Scroll stable sur Android (APK) ---- */
+html, body {
+  overscroll-behavior-y: none;   /* pas d'effet élastique qui renvoie la page */
+}
+html {
+  overflow-anchor: none;         /* le navigateur ne "corrige" plus la position tout seul */
+}
+.grid-container {
+  overflow-anchor: none;
+}
+.product-card {
+  contain: layout paint;         /* une carte qui charge son image ne fait plus bouger les autres */
+}
+
   </style>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -934,9 +987,10 @@
   </a>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import { initializeFirestore, collection, query, orderBy, where, limit, startAfter, getDocs, getDocsFromServer, doc, getDoc, updateDoc, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import { initializeApp } from "firebase/app";
+    import { initializeFirestore, writeBatch, serverTimestamp, collection, query, orderBy, where, limit, startAfter, getDocs, getDocsFromServer, doc, getDoc, updateDoc, arrayUnion, arrayRemove, increment } from "firebase/firestore";
+    import { initializeAuth, indexedDBLocalPersistence, getAuth, onAuthStateChanged } from "firebase/auth";
+    import { Capacitor } from "@capacitor/core";
     import OneSignal from "onesignal-cordova-plugin";
 
     const firebaseConfig = {
@@ -951,7 +1005,11 @@
 
     const app = initializeApp(firebaseConfig);
     const db = initializeFirestore(app, { experimentalForceLongPolling: true });
-    const auth = getAuth(app);
+const dbg = window.dbg || console.log;
+const dbgErr = window.dbgErr || console.error;
+const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
 
     const storedTheme = localStorage.getItem("app_theme") || "light";
     document.documentElement.setAttribute("data-theme", storedTheme);
@@ -1022,11 +1080,11 @@ async function envoyerPushCustom({ idDestinataire, titre, message, lienUrl, soun
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idDestinataire, titre, message, lienUrl, soundFile })
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Erreur du Worker");
-    return true;
+    const texte = await response.text();
+    dbg("worker HTTP " + response.status + " " + texte.slice(0, 250));
+    return response.ok;
   } catch (err) {
-    console.error("Erreur d'envoi de la notification :", err);
+    dbgErr("WORKER", err);
     return false;
   }
 }
@@ -1036,17 +1094,19 @@ async function envoyerPushCustom({ idDestinataire, titre, message, lienUrl, soun
 // ============================================================
 let oneSignalPret = false;
 
-function initOneSignalApk(user) {
+async function initOneSignalApk(user) {
   if (oneSignalPret) return;
   try {
+    await new Promise((ok) => { const t = setTimeout(ok, 1500); document.addEventListener("deviceready", () => { clearTimeout(t); ok(); }, { once: true }); });
+    try { OneSignal.Debug.setLogLevel(6); } catch (_) {}
+    dbg("OS) initialisation OneSignal, uid=" + user.uid);
     OneSignal.initialize("7d28e340-c01d-4780-a97b-f1c862ac7a3c");
 
-    // Notification reçue pendant que l'application est ouverte : son personnalisé
     OneSignal.Notifications.addEventListener("foregroundWillDisplay", () => {
+      dbg("OS) notification reçue (app ouverte)");
       new Audio("notif.mp3").play().catch(() => {});
     });
 
-    // Clic sur une notification : on reste dans l'application
     OneSignal.Notifications.addEventListener("click", (event) => {
       const launchUrl = event.notification.launchUrl;
       if (!launchUrl) return;
@@ -1055,11 +1115,30 @@ function initOneSignalApk(user) {
     });
 
     OneSignal.login(user.uid);
-    Promise.resolve(OneSignal.Notifications.requestPermission(true)).catch(() => {});
+    (async () => {
+      try {
+        const deja = await OneSignal.Notifications.getPermissionAsync();
+        if (!deja) {
+          const ok = await OneSignal.Notifications.requestPermission(true);
+          if (!ok) showReseauToast("Activez les notifications dans les réglages du téléphone pour les recevoir.", "warn");
+        }
+      } catch (e) { console.error("permission notif :", e); }
+    })();
     oneSignalPret = true;
   } catch (err) {
-    console.log("OneSignal indisponible :", err);
+    dbgErr("OS INIT", err);
   }
+}
+
+async function compterPub(pubId, champ) {          // champ : "vues" ou "clics"
+  if (!currentUser) return;
+  const col = champ === "vues" ? "vuesPar" : "clicsPar";
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "pubs", pubId, col, currentUser.uid), { createdAt: serverTimestamp() });
+    batch.update(doc(db, "pubs", pubId), { [champ]: increment(1) });
+    await batch.commit();
+  } catch (_) {}   // déjà compté, ou propriétaire de la pub : refusé, c'est normal
 }
 
 // L'appareil est-il abonné aux notifications ?
@@ -1085,17 +1164,22 @@ let bienvenueEnCours = false;
 async function envoyerBienvenueDuJour(user) {
   if (bienvenueEnCours) return;
 
+  const TEST_NOTIF = true;   // ⚠️ mettre false après le test
   const cle = "welcome_push_day_" + user.uid;
-  const aujourdhui = new Date().toLocaleDateString("sv-SE");   // ex : 2026-10-25
-  if (localStorage.getItem(cle) === aujourdhui) return;        // déjà envoyée aujourd'hui
+  const aujourdhui = new Date().toLocaleDateString("sv-SE");
+  if (!TEST_NOTIF && localStorage.getItem(cle) === aujourdhui) { dbg("N0) déjà envoyée aujourd'hui"); return; }
 
   bienvenueEnCours = true;
   try {
-    // Pas de plugin ou pas abonné : on n'envoie rien et on réessaiera à la prochaine ouverture
-    if (!oneSignalPret || !(await attendreAbonnement())) return;
+    dbg("N1) oneSignalPret=" + oneSignalPret);
+    if (!oneSignalPret) return;
+    dbg("N2) attente de l'abonnement (15 s max)...");
+    const abonne = await attendreAbonnement();
+    dbg("N3) abonné=" + abonne);
+    if (!abonne) return;
 
-    await new Promise((r) => setTimeout(r, 1500));             // laisse OneSignal lier l'identifiant
-
+    await new Promise((r) => setTimeout(r, 1500));
+    dbg("N4) envoi au Worker...");
     const ok = await envoyerPushCustom({
       idDestinataire: user.uid,
       titre: "Bienvenue sur Vea Market ! 👤",
@@ -1103,16 +1187,17 @@ async function envoyerBienvenueDuJour(user) {
       lienUrl: "https://vea-market.duckdns.org/acceuil.html",
       soundFile: "notif.mp3"
     });
-
-    if (ok) localStorage.setItem(cle, aujourdhui);             // marqué seulement si l'envoi a réussi
+    dbg("N5) Worker ok=" + ok);
+    if (ok) localStorage.setItem(cle, aujourdhui);
   } catch (e) {
-    console.error("Erreur notification de bienvenue :", e);
+    dbgErr("BIENVENUE", e);
   } finally {
     bienvenueEnCours = false;
   }
 }
 
 onAuthStateChanged(auth, async (user) => {
+  dbg("auth: utilisateur = " + (user ? user.uid : "AUCUN → retour..."));
   if (!user) {
     window.location.href = "index.html";
     return;
@@ -1128,11 +1213,13 @@ onAuthStateChanged(auth, async (user) => {
   await Promise.race([profil, new Promise((r) => setTimeout(r, 2500))]);
   document.getElementById("searchInput").placeholder = currentI18n.search;
   loadProducts(userPreferencesCache);
+  chargerPubs();
 });
 
 
 function scheduleFeedSeenSave() {
-
+    const limite = Date.now() - LONG_AGO_TIME;
+    for (const id in feedSeenProducts) if (feedSeenProducts[id] < limite) delete feedSeenProducts[id];
     clearTimeout(feedSeenSaveTimeout);
 
     feedSeenSaveTimeout = setTimeout(async () => {
@@ -1257,7 +1344,7 @@ function calculateFeedScore(product) {
     // 🔎 HISTORIQUE DE RECHERCHE
     // ==========================================
 
-    searchHistory.forEach(term => {
+    searchHistory.slice(-30).forEach(term => {
 
         const searchTerm =
             String(term).toLowerCase().trim();
@@ -1338,8 +1425,8 @@ document
                 }
             ).catch(() => {});   // sans attendre : il se synchronisera au retour du réseau
         }
-
         // 🔥 NOUVEAU FEED
+        window.scrollTo(0, 0);
 
         await loadProducts(
             userPreferencesCache,
@@ -1456,11 +1543,11 @@ function markProductAsSeen(productId) {
 // ⚡ CHARGEMENT RAPIDE + FIL CONTINU
 // ==========================================
 const PREMIERE_PAGE = 40;        // affichée tout de suite
-const PAGES_SUIVANTES = 150;     // chargées ensuite, en arrière-plan
+const PAGES_SUIVANTES = 60;     // chargées ensuite, en arrière-plan
 const VENDEUR_CACHE_MS = 3 * 60 * 1000;
 const DOC_ROOT = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
 const REST_URL = `https://firestore.googleapis.com/v1/${DOC_ROOT}`;
-const CHAMPS_VENDEUR = ["shopName", "displayName", "nom", "address", "city", "ville", "province", "country", "pays", "isPremium", "premiumUntil"];
+const CHAMPS_VENDEUR = ["shopName", "displayName", "nom", "address", "city", "ville", "province", "country", "pays", "vip", "vipUntil"];
 
 let rawProducts = [];
 let idsCharges = new Set();
@@ -1534,8 +1621,8 @@ async function chargerPrioritaires(serveur) {
   try {
     const [boostes, vV, vC] = await Promise.all([
       lire(query(collection(db, "produits"), where("isBoosted", "==", true))),
-      lire(query(collection(db, "vendeurs"), where("isPremium", "==", true))),
-      lire(query(collection(db, "vendeurs_clients"), where("isPremium", "==", true)))
+      lire(query(collection(db, "vendeurs"), where("vip", "==", true))),
+      lire(query(collection(db, "vendeurs_clients"), where("vip", "==", true)))
     ]);
     const idsPremium = [];
     [vV, vC].forEach((s) => s.docs.forEach((d) => {
@@ -1590,8 +1677,8 @@ async function preparer(docs) {
       product.city = vAddr.city || vData.city || vData.ville || "";
       product.province = vAddr.province || vData.province || "";
       product.country = vAddr.country || vData.country || vData.pays || "";
-      product.premiumUntil = vData.premiumUntil || null;
-      product.vendeurIsPremium = vData.isPremium === true && !!vData.premiumUntil && new Date(vData.premiumUntil) > now;
+      product.premiumUntil = vData.vipUntil || null;
+      product.vendeurIsPremium = vData.vip === true && !!vData.vipUntil && new Date(vData.vipUntil) > now;
     } else if (product.vendeurId) {
       product.shopName = "Boutique";
     }
@@ -1625,22 +1712,39 @@ function majBadges() {
   if (tb) tb.style.display = "block";
 }
 
-// Charge les pages suivantes à partir du curseur actuel (sans rien effacer)
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Attend que l'utilisateur ait arrêté de défiler et que le navigateur soit libre
+async function attendreCalme() {
+  while (Date.now() - dernierScroll < 600) await pause(300);
+  await new Promise((r) =>
+    window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 50)
+  );
+}
+
 async function chargerSuite(session, serveur) {
   try {
     while (!pagesTerminees && session === sessionChargement) {
-      const suite = await preparer(await chargerPage(PAGES_SUIVANTES, serveur, session));
+      await pause(800);                       // respiration entre deux lots
+      await attendreCalme();
       if (session !== sessionChargement) return;
-      ajouterAuFil(suite);
+      const docs = await chargerPage(PAGES_SUIVANTES, serveur, session);
+      await attendreCalme();                  // le traitement lourd se fait à l'arrêt
+      if (session !== sessionChargement) return;
+      ajouterAuFil(await preparer(docs));
       majBadges();
       const term = document.getElementById("searchInput").value.toLowerCase().trim();
-      if (activeFilter === "all" && !term) remplirEcran(); else applyFilters();
+      if (activeFilter === "all" && !term) {
+        remplirEcran();
+      } else if (window.scrollY < 150) {
+        applyFilters();   // on ne reconstruit que si l'utilisateur est tout en haut
+      }
     }
     if (session === sessionChargement) sauverFilCache();
   } catch (e) {
     console.error("Erreur pages suivantes :", e);
     if (session === sessionChargement) {
-      besoinRafraichir = true;   // on reprendra au retour du réseau
+      besoinRafraichir = true;
       signalerReseau(navigator.onLine ? "lent" : "coupe");
     }
   }
@@ -1736,6 +1840,88 @@ const optimise = (url, w = 500) =>
     ? url.replace("/upload/", `/upload/f_auto,q_auto,w_${w}/`)
     : url;
 
+// ==========================================
+// 📣 PUBS SPONSORISÉES (collection "pubs")
+// ==========================================
+const PUB_PREMIERE = 6;     // 1re pub après 6 cartes, puis toutes les 12 (tombe juste en 2 et 3 colonnes)
+const PUB_ENSUITE = 12;
+const PUB_POIDS = { ville: 3, province: 2, pays: 1 };   // la pub de TA ville revient plus souvent
+let pubsActives = [], compteurPub = 0, seuilPub = PUB_PREMIERE, roueIdx = 0;
+const pubsVues = new Set();
+const normGeo = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+// "RDC", "Congo-Kinshasa"... => même code pays, pour comparer sans se tromper
+const clePays = (x) => { const k = String(x || "").toLowerCase().trim(); return countryCodeMap[k] || normGeo(x); };
+const msDe = (v) => !v ? 0 : (v.toDate ? v.toDate().getTime() : new Date(v).getTime());
+
+try { const c = JSON.parse(localStorage.getItem("vea_pubs_cache") || "null"); if (c && Array.isArray(c.items)) pubsActives = c.items; } catch (_) {}
+
+async function chargerPubs() {
+  try {
+    const c = JSON.parse(localStorage.getItem("vea_pubs_cache") || "null");
+    if (c && Date.now() - c.t < 10 * 60 * 1000) return;
+    const snap = await getDocs(query(collection(db, "pubs"), where("statut", "==", "active"), limit(100)));
+    pubsActives = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    localStorage.setItem("vea_pubs_cache", JSON.stringify({ t: Date.now(), items: pubsActives }));
+  } catch (e) { console.error("pubs :", e); }
+}
+
+// Roue de diffusion : ville (x3), province (x2), pays (x1), en alternant les pubs
+function roueDePubs() {
+  const now = Date.now(), v = normGeo(userCity), pr = normGeo(userProvince), pa = clePays(userCountry);
+  const ok = [];
+  for (const p of pubsActives) {
+    if (msDe(p.startAt) > now || msDe(p.endAt) <= now) continue;       // pas commencée ou terminée
+    const a = p.audience || {};
+    const ap = clePays(a.pays || a.paysKey);
+    if (ap && pa && ap !== pa) continue;                                // autre pays : jamais affichée
+    const vise = a.type === "ville" ? !!v && a.villeKey === v
+      : a.type === "province" ? !!pr && a.provinceKey === pr
+      : a.type === "pays" ? !!ap && ap === pa : false;
+    if (vise) ok.push({ p, w: PUB_POIDS[a.type] || 1 });
+  }
+  ok.sort((x, y) => y.w - x.w);
+  const roue = [];
+  for (let r = 0; r < 3; r++) ok.forEach((x) => { if (x.w > r) roue.push(x.p); });
+  return roue;
+}
+function prochainePub() {
+  const roue = roueDePubs();
+  return roue.length ? roue[roueIdx++ % roue.length] : null;
+}
+
+const pubObserver = new IntersectionObserver((entries) => {
+  entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    const id = en.target.dataset.pubId;
+    pubObserver.unobserve(en.target);
+    if (!id || pubsVues.has(id)) return;
+    pubsVues.add(id);
+    compterPub(id, "vues");
+  });
+}, { threshold: 0.6 });
+
+function creerCartePub(p) {
+  const imgs = (Array.isArray(p.images) ? p.images : []).slice(0, 10);
+  const el = document.createElement("div");
+  el.className = "pub-card";
+  el.dataset.pubId = p.id;
+  el.innerHTML = `<div class="pub-wrap"><span class="pub-tag">Sponsorisé</span>
+    <div class="pub-slides">${imgs.map((u, i) => `<img src="${esc(optimise(u, 800))}" alt="" loading="${i ? "lazy" : "eager"}" decoding="async">`).join("")}</div>
+    ${imgs.length > 1 ? `<div class="pub-dots">${imgs.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>
+    <div class="pub-body"><div class="pub-txt"><strong>${esc(p.titre)}</strong><span>${esc(p.texte)}</span></div><div class="pub-cta">${esc(p.bouton || "Voir")}</div></div>`;
+  const sl = el.querySelector(".pub-slides");
+  sl.addEventListener("scroll", () => {
+    const i = Math.round(sl.scrollLeft / (sl.clientWidth || 1));
+    el.querySelectorAll(".pub-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+  }, { passive: true });
+  el.onclick = () => {
+    const aller = () => { window.location.href = `article.html?pub=${encodeURIComponent(p.id)}`; };
+    Promise.race([compterPub(p.id, "clics"), new Promise((r) => setTimeout(r, 500))]).then(aller);
+  };
+  pubObserver.observe(el);
+  return el;
+}
+
 function creerCarte(p, canLike) {
   const isFav = userFavorites.includes(p.id);
   const favCount = p.favoris || 0;
@@ -1805,7 +1991,7 @@ function creerCarte(p, canLike) {
   card.innerHTML = `
     <div class="image-container">
       ${boostBadgeHtml}
-      <img src="${esc(optimise(firstImage))}" alt="${esc(p.nom || "Produit")}" loading="lazy">
+      <img src="${esc(optimise(firstImage))}" alt="${esc(p.nom || "Produit")}" loading="lazy" decoding="async">
       ${p.isSold ? `<div class="sold-overlay">${SVG_VENDU}</div>` : ""}
       <div class="shop-badge">${esc(p.shopName || "Boutique")}</div>
       <div style="position: absolute; top: 10px; right: 10px; z-index: 5;" class="vendor-flag"></div>
@@ -1842,33 +2028,47 @@ function ajouterCartes() {
   if (placeholder) placeholder.remove();
 
   let n = 0;
+  const lot = document.createDocumentFragment();
   while (renderIndex < renderSource.length && n < FEED_SIZE) {
     const p = renderSource[renderIndex++];
     if (p.isSold && !term) continue;        // jamais dans le fil, mais visible en recherche
     if (idsGrille.has(p.id)) continue;      // déjà à l'écran (par exemple venu du cache)
-    idsGrille.add(p.id);        // jamais dans le fil, mais visible en recherche
+    idsGrille.add(p.id);
     const card = creerCarte(p, canLike);
-    grid.appendChild(card);
+    lot.appendChild(card);
     if (activeFilter === "all" && !term) feedObserver.observe(card);
     n++;
+    // Une pub toutes les N cartes (seulement dans le fil normal, jamais en recherche)
+    if (activeFilter === "all" && !term && ++compteurPub >= seuilPub) {
+      const pub = prochainePub();
+      if (pub) { lot.appendChild(creerCartePub(pub)); compteurPub = 0; seuilPub = PUB_ENSUITE; }
+    }
   }
+  grid.appendChild(lot);
 }
 
-// Ajoute des lots tant que l'écran (et 800 px en dessous) n'est pas rempli
+let remplissagePrevu = false;
 function remplirEcran() {
-  let garde = 0;
-  while (renderIndex < renderSource.length && garde++ < 25 &&
-         sentinelle.getBoundingClientRect().top < window.innerHeight + 800) {
-    ajouterCartes();
-  }
+  if (remplissagePrevu) return;
+  remplissagePrevu = true;
+  requestAnimationFrame(() => {
+    remplissagePrevu = false;
+    if (renderIndex >= renderSource.length) return;
+    if (sentinelle.getBoundingClientRect().top < window.innerHeight + 800) {
+      ajouterCartes();      // 1 lot de 20 par image
+      remplirEcran();       // on continue à l'image suivante si besoin
+    }
+  });
 }
 
 function renderProducts(products) {
   const grid = document.getElementById("productsGrid");
   grid.innerHTML = "";
   idsGrille.clear();
+  compteurPub = 0; seuilPub = PUB_PREMIERE;
   renderSource = products;
   renderIndex = 0;
+  if (renderSource.length) ajouterCartes();   // 1er lot tout de suite, pas d'écran vide
   remplirEcran();
   if (!grid.children.length) {
     grid.innerHTML = (chargementEnCours && products === currentFeedProducts)
@@ -2157,12 +2357,16 @@ function applyFilters() {
         await updateDoc(userRef, {
           favoris: isFav ? arrayRemove(productId) : arrayUnion(productId)
         });
-
-        await updateDoc(productRef, {
-          favoris: increment(isFav ? -1 : 1)
-        });
+        try { localStorage.setItem("userFavorites", JSON.stringify(userFavorites)); } catch (_) {}
+        sauverEtatLocal();
+        updateDoc(productRef, { favoris: increment(isFav ? -1 : 1) })
+          .catch((e) => console.error("compteur produit :", e));
       } catch (e) {
         console.error("Erreur de mise à jour des favoris:", e);
+        // on annule l'affichage : le like n'a pas été enregistré
+        if (isFav) { userFavorites.push(productId); btn.classList.add("active"); countSpan.textContent = currentCount + 1; }
+        else { userFavorites = userFavorites.filter((x) => x !== productId); btn.classList.remove("active"); countSpan.textContent = Math.max(0, currentCount - 1); }
+        showReseauToast("Favori non enregistré : " + (e.code || e.message), "err");
       }
     };
 
@@ -2258,7 +2462,7 @@ async function restFetch(url, corps) {
 
 // ---------- Profil enregistré sur l'appareil (ville, photo, préférences...) ----------
 const CLE_PROFIL = "vea_profil_cache";
-const CHAMPS_PROFIL = ["feedSeenProducts", "address", "city", "ville", "province", "country", "pays", "preferences", "favoris", "searchHistory", "langue", "darkMode", "isPremium", "isBoosted", "boostUntil", "lastAdShown"];
+const CHAMPS_PROFIL = ["feedSeenProducts", "address", "city", "ville", "province", "country", "pays", "preferences", "favoris", "searchHistory", "langue", "darkMode", "vip", "vipUntil", "isBoosted", "boostUntil", "lastAdShown"];
 
 function lireProfilCache() { try { return JSON.parse(localStorage.getItem(CLE_PROFIL)) || null; } catch (_) { return null; } }
 function sauverProfilCache(partiel) {
@@ -2368,7 +2572,8 @@ async function chargerProfil(user) {
       localStorage.setItem("app_theme", themeName);
     }
 
-    const isUserBoosted = userData.isPremium || userData.isBoosted || (userData.boostUntil && new Date(userData.boostUntil) > new Date());
+    const vipActif = userData.vip === true && !!userData.vipUntil && new Date(userData.vipUntil) > new Date();
+    const isUserBoosted = vipActif || userData.isBoosted || (userData.boostUntil && new Date(userData.boostUntil) > new Date());
     if (isVendeurOrVC && !isUserBoosted) checkAndShowAd(userData);
 
     chargerPhotoProfil(user, col);   // sans attendre
@@ -2422,13 +2627,17 @@ function afficherFilDepuisCache() {
   } catch (_) {}
 }
 
+let dernierScroll = 0;
+window.addEventListener("scroll", () => { dernierScroll = Date.now(); }, { passive: true });
+window.addEventListener("touchmove", () => { dernierScroll = Date.now(); }, { passive: true });
+
 // Quand le vrai fil arrive : il remplace le cache si tu n'as pas encore défilé,
 // sinon il s'ajoute à la suite SANS effacer ce que tu regardes
 function appliquerFilFrais(force) {
   const term = document.getElementById("searchInput").value.toLowerCase().trim();
   if (activeFilter !== "all" || term) { applyFilters(); return; }
   const grid = document.getElementById("productsGrid");
-  if (force || window.scrollY < 80 || !grid.querySelector(".product-card")) {
+  if (force || (window.scrollY < 80 && Date.now() - dernierScroll > 1500) || !grid.querySelector(".product-card")) {
     renderProducts(currentFeedProducts);
   } else {
     renderSource = currentFeedProducts; renderIndex = 0; remplirEcran();
@@ -2436,6 +2645,7 @@ function appliquerFilFrais(force) {
 }
 
 // ---------- Démarrage : tout ce qui est enregistré s'affiche immédiatement ----------
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 appliquerProfilCache();
 afficherFilDepuisCache();
 surveillerReseau();

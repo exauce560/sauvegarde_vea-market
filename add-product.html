@@ -664,38 +664,32 @@
   </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import {
-    getFirestore,
-    collection,
-    addDoc,
-    doc,
-    getDoc,
-    getDocs,
-    query,
-    where,
-    serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-  import { OneSignal } from '@onesignal/capacitor-onesignal';
-  import { App } from '@capacitor/app';
-  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { initializeApp } from "firebase/app";
+import {
+  initializeFirestore, collection, addDoc, doc, getDoc, getDocs,
+  query, where, serverTimestamp
+} from "firebase/firestore";
+import { initializeAuth, indexedDBLocalPersistence, getAuth, onAuthStateChanged } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc",
-    authDomain: "v-ea-fb4c4.firebaseapp.com",
-    projectId: "v-ea-fb4c4",
-    storageBucket: "v-ea-fb4c4.firebasestorage.app",
-    messagingSenderId: "357462139035",
-    appId: "1:357462139035:web:7aa2ee50350d88a843a63e",
-    measurementId: "G-WEG1X65STP"
-  };
+const firebaseConfig = {
+  apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc",
+  authDomain: "v-ea-fb4c4.firebaseapp.com",
+  projectId: "v-ea-fb4c4",
+  storageBucket: "v-ea-fb4c4.firebasestorage.app",
+  messagingSenderId: "357462139035",
+  appId: "1:357462139035:web:7aa2ee50350d88a843a63e",
+  measurementId: "G-WEG1X65STP"
+};
 
 const CLOUD_NAME = "t7p90uie";
 const UPLOAD_PRESET = "vea-upload";
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
+const app = initializeApp(firebaseConfig);
+const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
 
   let currentUser = null;
   let currentUserData = null;
@@ -995,19 +989,17 @@ const UPLOAD_PRESET = "vea-upload";
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
-      currentUser = user;
-      try {
-        // Définissez votre App ID OneSignal
-        OneSignal.initialize("7d28e340-c01d-4780-a97b-f1c862ac7a3c");
-
-        // Demander la permission d'envoyer des notifications
-        await OneSignal.Notifications.requestPermission(true);
-
-        // Associer le profil avec le UID Firebase
-        await OneSignal.login(user.uid);
-      } catch (err) {
-            console.log("Notif Push non supportées ou mode Web natif");
+    currentUser = user;
+    try {
+      const OneSignal = window.plugins && window.plugins.OneSignal;
+      if (OneSignal) {
+        OneSignal.initialize("31639645-a285-43ec-9366-175f51dff21c");
+        OneSignal.Notifications.requestPermission(true);
+        OneSignal.login(user.uid);
       }
+    } catch (err) {
+      console.log("Notif Push non supportées ou mode Web natif");
+    }
 
       try {
         let userSnap = await getDoc(doc(db, "vendeurs_clients", user.uid));
@@ -1135,7 +1127,7 @@ async function uploadToCloudinary(file) {
       createdProductId = docRef.id;
 
       // Récupération du nom de la boutique du vendeur (fallbacks inclus)
-      const monNomBoutique = currentUserData?.nomBoutique || currentUserData?.nom || "Votre boutique";
+      const monNomBoutique = currentUserData?.nomBoutique || currentUserData?.nom || currentUserData?.shopName || "Votre boutique";
 
       // Lancement en arrière-plan des notifications Push aux abonnés
       notifierAbonnesBoutique(currentUser.uid, createdProductId, name, monNomBoutique);

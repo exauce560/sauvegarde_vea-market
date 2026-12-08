@@ -371,16 +371,14 @@
 
   <!-- FIREBASE ENGINE -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import {
-      getAuth,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
-      signOut,
-      GoogleAuthProvider
-    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeApp } from "firebase/app";
+    import { initializeFirestore, doc, getDoc, setDoc } from "firebase/firestore";
+    import { initializeAuth, indexedDBLocalPersistence, getAuth, signInWithPopup, signInWithCredential, signOut, GoogleAuthProvider } from "firebase/auth";
+    import { Capacitor } from "@capacitor/core";
+    import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
+
+    const dbg = (m) => console.log("[VEA]", m);
+    const dbgErr = (tag, e) => console.error("[VEA]", tag, e);
 
     const firebaseConfig = {
       apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc",
@@ -393,22 +391,62 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
+const avecTimeout = (p, ms, label) =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("TIMEOUT " + label + " (" + ms / 1000 + "s)")), ms))]);
+dbg("natif=" + Capacitor.isNativePlatform() + " plateforme=" + Capacitor.getPlatform() + " origine=" + location.origin);
+
+const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
+const provider = new GoogleAuthProvider();
+
+async function googleSignIn() {
+  if (Capacitor.isNativePlatform()) {
+    dbg("1) ouverture du sélecteur Google...");
+    const result = await avecTimeout(FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false }), 90000, "plugin Google");
+    dbg("2) plugin OK. email=" + (result.user && result.user.email) + " idToken=" + (result.credential && result.credential.idToken ? "OUI" : "NON"));
+    const idToken = result.credential && result.credential.idToken;
+    if (!idToken) throw new Error("no-id-token");
+    dbg("3) signInWithCredential...");
+    const cred = await avecTimeout(signInWithCredential(auth, GoogleAuthProvider.credential(idToken)), 15000, "signInWithCredential");
+    dbg("4) Firebase OK uid=" + cred.user.uid);
+    return cred.user;
+  }
+  const result = await signInWithPopup(auth, provider);
+  return result.user;
+}
+
+async function fullSignOut() {
+  try { await signOut(auth); } catch (e) { dbgErr("signOut web", e); }
+  if (Capacitor.isNativePlatform()) {
+    try { await FirebaseAuthentication.signOut(); } catch (e) { dbgErr("signOut natif", e); }
+  }
+}
+    // Vérifie si ce compte Google existe déjà dans l'un des 3 types de compte
+async function compteExisteDeja(uid) {
+  dbg("5) vérification : le compte existe-t-il déjà ?");
+  const collections = ["acheteurs", "vendeurs", "vendeurs_clients"];
+  const reponses = await avecTimeout(
+    Promise.all(collections.map((c) => getDoc(doc(db, c, uid)))), 15000, "Firestore getDoc");
+  const existe = reponses.some((s) => s.exists());
+  dbg("6) Firestore OK, compte déjà existant = " + existe);
+  return existe;
+}
+
+const MSG_EXISTE = (navigator.language || "fr").toLowerCase().startsWith("fr")
+  ? "Ce compte existe déjà. Veuillez vous reconnecter."
+  : "This account already exists. Please sign in instead.";
 
     // Fonction pour sauvegarder les données du vendeur dans Firestore après vérification
     async function saveVendorData(user) {
       // 1. VÉRIFICATION : Est-ce que la boutique vendeur existe déjà ?
       const vendorRef = doc(db, "vendeurs", user.uid);
-      const docSnap = await getDoc(vendorRef);
 
-      if (docSnap.exists()) {
-        // Le compte existe déjà -> On bloque
-        showToast("Un compte vendeur existe déjà avec ce profil Google.", "error");
-
-        // Déconnexion de la session Google
-        await signOut(auth);
+      if (await compteExisteDeja(user.uid)) {
+        dbg("7) compte déjà existant → déconnexion");
+        showToast(MSG_EXISTE, "error");
+        await fullSignOut();
         return;
       }
 
@@ -436,23 +474,21 @@
       // Utilise l'avatar local (Base64) s'il existe, sinon l'avatar Google
       const finalPhotoUrl = uploadedAvatarBase64 || user.photoURL || "";
 
-      await setDoc(vendorRef, {
+      dbg("8) écriture du compte dans Firestore...");
+      await avecTimeout(setDoc(vendorRef, {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName,
         role: "vendeur",
         shopName: shopName,
-        address: {
-          country: country,
-          province: province,
-          city: city
-        },
+        address: { country: country, province: province, city: city },
         description: description,
         whatsapp: whatsapp,
         socialLinks: socialLinks,
         photoUrl: finalPhotoUrl,
         createdAt: new Date()
-      });
+      }), 20000, "setDoc");
+      dbg("9) compte enregistré, redirection dans 1,5 s");
 
       localStorage.removeItem('pendingVendorFormData');
       showToast("Compte vendeur enregistré avec succès !", "success");
@@ -462,19 +498,6 @@
       }, 1500);
     }
 
-    // Gestion du retour après une redirection Google Auth
-    window.addEventListener('DOMContentLoaded', async () => {
-      try {
-        const result = await getRedirectResult(auth);
-        if (result && result.user) {
-          showToast("Vérification du compte...", "default");
-          await saveVendorData(result.user);
-        }
-      } catch (error) {
-        console.error("Erreur après redirection :", error);
-        showToast("Erreur lors de la confirmation d'authentification.", "error");
-      }
-    });
 
 // Soumission du formulaire : popup Google uniquement
 document.getElementById('btn-submit').addEventListener('click', async () => {
@@ -494,21 +517,12 @@ document.getElementById('btn-submit').addEventListener('click', async () => {
 
   try {
     // Ouvre la fenêtre contextuelle de sélection du compte Google
-    const result = await signInWithPopup(auth, provider);
-
-    // Vérifie le compte puis enregistre le vendeur
-    await saveVendorData(result.user);
+    const user = await googleSignIn();
+    await saveVendorData(user);
 
   } catch (error) {
-    console.error("Erreur de connexion Google :", error);
-
-    if (error.code === "auth/popup-blocked") {
-      showToast("Popup bloqué par le navigateur. Autorise les fenêtres contextuelles.", "error");
-    } else if (error.code === "auth/popup-closed-by-user") {
-      showToast("Connexion annulée.", "error");
-    } else {
-      showToast("Impossible de confirmer avec Google. Réessaie.", "error");
-    }
+    dbgErr("BOUTON", error);
+    showToast((error.code || "") + " " + (error.message || "erreur"), "error");
   } finally {
     button.disabled = false;
   }
@@ -705,20 +719,29 @@ document.getElementById('btn-submit').addEventListener('click', async () => {
     }
 
     // Convertit l'image en Base64 (Texte) pour la stocker dans Firestore
-    function previewImage(event) {
-      const reader = new FileReader();
-      reader.onload = function(){
-        const preview = document.getElementById('avatar-preview');
-        if (preview) {
-          preview.innerHTML = `<img src="${reader.result}" alt="Preview">`;
-        }
-        // Sauvegarde la chaîne texte Base64
-        uploadedAvatarBase64 = reader.result;
-      }
-      if(event.target.files && event.target.files[0]) {
-        reader.readAsDataURL(event.target.files[0]);
-      }
-    }
+function previewImage(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const MAX = 300;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > MAX) { h *= MAX / w; w = MAX; } }
+      else { if (h > MAX) { w *= MAX / h; h = MAX; } }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const data = canvas.toDataURL('image/jpeg', 0.7);
+      uploadedAvatarBase64 = data;
+      const preview = document.getElementById('avatar-preview');
+      if (preview) preview.innerHTML = `<img src="${data}" alt="Preview">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 
     // Multilingue
     const translations = {
