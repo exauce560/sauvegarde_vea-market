@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title data-i18n="pageTitle">Vitrines 12h - Vea Market</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vea Market">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0284c7">
+<style>
+  :root {
+    --bg-color:#f8fafc;
+    --text-color:#0f172a;
+    --card:#ffffff;
+    --text-muted:#64748b;
+    --border-color:#e2e8f0;
+    --accent:#0284c7;
+    --accent-soft:rgba(2,132,199,.12);
+    --like-color:#ef4444;
+    --wa-color:#16a34a;
+    --warn-color:#f59e0b;
+    --shadow:0 6px 24px rgba(15,23,42,.08);
+  }
+  [data-theme="dark"] {
+    --bg-color:#0f172a;
+    --text-color:#f8fafc;
+    --card:#1e293b;
+    --text-muted:#94a3b8;
+    --border-color:#334155;
+    --accent:#38bdf8;
+    --accent-soft:rgba(56,189,248,.16);
+    --like-color:#f87171;
+    --wa-color:#22c55e;
+    --warn-color:#fbbf24;
+    --shadow:0 10px 28px rgba(0,0,0,.35);
+  }
+  * {
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  body {
+    background:var(--bg-color);
+    color:var(--text-color);
+    padding:0 0 88px;
+    transition:background-color .25s ease,color .25s ease;
+    -webkit-text-size-adjust:100%;
+  }
+  [hidden] { display:none !important; }
+  main { max-width:560px; margin:0 auto; }
+
+  .top-bar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 14px 8px calc(14px + env(safe-area-inset-left,0px));
+  }
+  h1 {
+    font-size:1.34rem;
+    font-weight:800;
+    letter-spacing:-0.015em;
+  }
+  .pill-12h {
+    font-size:.7rem;
+    font-weight:800;
+    color:var(--accent);
+    background:var(--accent-soft);
+    padding:4px 10px;
+    border-radius:999px;
+  }
+
+  /* Ronds des boutiques */
+  .ronds {
+    display:flex;
+    gap:12px;
+    overflow-x:auto;
+    padding:10px 14px 12px;
+    border-bottom:1px solid var(--border-color);
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  .ronds::-webkit-scrollbar { display:none; }
+  .rond {
+    flex:0 0 74px;
+    border:0;
+    background:none;
+    color:inherit;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+  }
+  .anneau {
+    display:block;
+    width:72px;
+    height:72px;
+    margin:0 auto;
+    border-radius:50%;
+    padding:3px;
+    background:var(--border-color);
+    transition:transform .2s ease;
+  }
+  .rond:hover .anneau { transform:scale(1.04); }
+  .anneau.actif { background:linear-gradient(135deg,#0284c7,#38bdf8); }
+  .avatar {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    overflow:hidden;
+    background:var(--accent);
+    color:#fff;
+    font-weight:800;
+    font-size:1.25rem;
+    border:2px solid var(--card);
+  }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .legende {
+    display:block;
+    font-size:.72rem;
+    font-weight:700;
+    margin-top:6px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+  .plus {
+    position:absolute;
+    right:0;
+    top:47px;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    border:3px solid var(--bg-color);
+    background:var(--accent);
+    color:#fff;
+    font-size:1.1rem;
+    line-height:1;
+    cursor:pointer;
+  }
+  .moi { position:relative; flex:0 0 74px; }
+
+  /* Filtres rapides par genre */
+  .filtres-genres {
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:10px 14px 6px;
+    scrollbar-width:none;
+  }
+  .filtres-genres::-webkit-scrollbar { display:none; }
+  .filtre-chip {
+    flex:0 0 auto;
+    border:1px solid var(--border-color);
+    background:var(--card);
+    color:var(--text-muted);
+    font-size:.76rem;
+    font-weight:700;
+    padding:7px 13px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .filtre-chip:hover { border-color:var(--accent); color:var(--text-color); }
+  .filtre-chip.active {
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#ffffff;
+  }
+
+  /* Carte Story */
+  .post {
+    position:relative;
+    margin:10px 0 18px;
+    overflow:hidden;
+    background:#0f172a;
+    aspect-ratio:4/5;
+    scroll-margin-top:10px;
+    box-shadow:var(--shadow);
+  }
+  .photo-plein {
+    position:absolute;
+    inset:0;
+    display:block;
+    width:100%;
+    height:100%;
+  }
+  .photo-plein img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transition:transform .35s ease;
+  }
+  .degrade-haut {
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    height:98px;
+    background:linear-gradient(180deg,rgba(2,6,23,.82) 0%,rgba(2,6,23,0) 100%);
+    pointer-events:none;
+    z-index:2;
+  }
+  .degrade-bas {
+    position:absolute;
+    bottom:0;
+    left:0;
+    right:0;
+    height:205px;
+    background:linear-gradient(0deg,rgba(2,6,23,.92) 0%,rgba(2,6,23,.58) 58%,rgba(2,6,23,0) 100%);
+    pointer-events:none;
+    z-index:2;
+  }
+
+  .superpose-haut {
+    position:absolute;
+    top:12px;
+    left:14px;
+    right:14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    z-index:4;
+  }
+  .lien-boutique {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    text-decoration:none;
+    color:#ffffff;
+    min-width:0;
+  }
+  .lien-boutique .avatar {
+    width:40px;
+    height:40px;
+    flex:0 0 40px;
+    font-size:.95rem;
+  }
+  .boutique-meta { min-width:0; }
+  .boutique-nom {
+    display:block;
+    font-size:.94rem;
+    font-weight:800;
+    color:#ffffff;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .boutique-temps {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    font-size:.7rem;
+    color:rgba(255,255,255,.85);
+  }
+  .boutique-temps.urgent {
+    color:#fde68a;
+    font-weight:700;
+  }
+  .actions-haut {
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .btn-icone-haut {
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;
+    width:32px;
+    height:32px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(15,23,42,.68);
+    color:#ffffff;
+    cursor:pointer;
+  }
+  .btn-icone-haut svg { width:15px; height:15px; }
+  .retirer {
+    border:0;
+    border-radius:10px;
+    padding:6px 10px;
+    background:rgba(15,23,42,.75);
+    color:#fecaca;
+    font-size:.72rem;
+    font-weight:700;
+    cursor:pointer;
+  }
+
+  .superpose-bas {
+    position:absolute;
+    left:14px;
+    right:14px;
+    bottom:14px;
+    z-index:4;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    color:#ffffff;
+  }
+  .ligne-produit {
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:12px;
+    text-decoration:none;
+    color:#ffffff;
+  }
+  .produit-texte { min-width:0; flex:1; }
+  .produit-genre {
+    display:inline-block;
+    font-size:.65rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    background:rgba(255,255,255,.18);
+    color:#ffffff;
+    padding:2px 8px;
+    border-radius:999px;
+    margin-bottom:5px;
+  }
+  .produit-nom {
+    font-size:1.04rem;
+    font-weight:800;
+    line-height:1.25;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .produit-prix {
+    background:var(--accent);
+    color:#ffffff;
+    font-weight:800;
+    font-size:.98rem;
+    padding:6px 12px;
+    border-radius:12px;
+    white-space:nowrap;
+  }
+
+  .barre-superposee {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .groupe-gauche {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .btn-overlay {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid rgba(255,255,255,.24);
+    background:rgba(15,23,42,.74);
+    color:#ffffff;
+    font-size:.8rem;
+    font-weight:700;
+    padding:8px 12px;
+    border-radius:12px;
+    cursor:pointer;
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  .btn-overlay svg { width:16px; height:16px; flex:0 0 16px; }
+  .btn-like.liked {
+    background:var(--like-color);
+    border-color:transparent;
+    color:#ffffff;
+  }
+  .btn-like.liked svg { fill:currentColor; stroke:currentColor; }
+  .btn-whatsapp {
+    background:var(--wa-color);
+    border-color:transparent;
+    color:#ffffff;
+    font-weight:800;
+  }
+
+  .jauge {
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    height:3px;
+    background:rgba(255,255,255,.2);
+    z-index:5;
+  }
+  .jauge i { display:block; height:100%; background:var(--accent); transition:width .4s ease; }
+  .jauge.urgent i { background:var(--warn-color); }
+
+  .vide { color:var(--text-muted); font-size:.9rem; text-align:center; padding:48px 16px; }
+
+    /* ---- Pubs sponsorisées dans le fil ---- */
+    .pub-card { margin: 14px 0 20px; grid-column: 1 / -1; border-radius: 18px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); cursor: pointer; }
+    .pub-wrap { position: relative; }
+    .pub-slides { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; aspect-ratio: 16 / 9; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+    .pub-slides::-webkit-scrollbar { display: none; }
+    .pub-slides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; background: var(--border-color); }
+    .pub-tag { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(0,0,0,.55); color: #fff; font-size: .65rem; font-weight: 700; padding: 3px 9px; border-radius: 10px; }
+    .pub-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; z-index: 2; pointer-events: none; }
+    .pub-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.5); }
+    .pub-dots i.on { background: #fff; }
+    .pub-body { padding: 10px 14px 14px; display: flex; align-items: center; gap: 10px; }
+    .pub-txt { flex: 1; min-width: 0; }
+    .pub-txt strong { display: block; font-size: .95rem; }
+    .pub-txt span { display: block; font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pub-cta { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-weight: 800; font-size: .78rem; padding: 9px 14px; border-radius: 12px; white-space: nowrap; }
+
+  /* Toast feedback */
+  .toast-story {
+    position:fixed;
+    left:50%;
+    bottom:calc(88px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%) translateY(24px);
+    background:rgba(15,23,42,.95);
+    color:#fff;
+    padding:10px 16px;
+    border-radius:14px;
+    font-size:.82rem;
+    font-weight:700;
+    z-index:2500;
+    opacity:0;
+    pointer-events:none;
+    transition:transform .25s ease,opacity .25s ease;
+    max-width:min(90vw,420px);
+    text-align:center;
+  }
+  .toast-story.show {
+    transform:translateX(-50%) translateY(0);
+    opacity:1;
+  }
+
+  /* Modale publication 12h */
+  .feuille {
+    position:fixed;
+    inset:0;
+    background:rgba(2,6,23,.65);
+    z-index:2000;
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    overscroll-behavior:contain;
+  }
+  .feuille.ouverte { display:flex; }
+  form {
+    background:var(--card);
+    width:100%;
+    max-width:480px;
+    max-height:92vh;
+    overflow:auto;
+    border-radius:22px 22px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    border:1px solid var(--border-color);
+  }
+  input, select, form button {
+    font-size:16px;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid var(--border-color);
+    background:var(--bg-color);
+    color:var(--text-color);
+    width:100%;
+  }
+  input, select { -webkit-appearance:none; appearance:none; }
+  input[type=file] { -webkit-appearance:auto; appearance:auto; }
+  .ligne { display:flex; gap:8px; }
+  .ligne select { width:110px; }
+  #apercu { display:none; width:100%; max-height:240px; object-fit:contain; border-radius:12px; }
+  #publier { background:#0284c7; color:#fff; border:0; font-weight:800; cursor:pointer; }
+  #publier:disabled { opacity:.6; }
+  #fermer { cursor:pointer; }
+  #message { font-size:.82rem; color:#ef4444; min-height:1em; }
+  form > * { flex-shrink:0; }  /* le message ne passe plus sous le bouton */
+
+/* ========== BASE : fil, pubs, nouveautés ========== */
+html { overscroll-behavior-y:contain; }
+.pub-card { display:block; color:var(--text-color); text-decoration:none; cursor:pointer; }
+
+/* Les calques ne bloquent plus le double-tap sur la photo */
+.superpose-haut, .superpose-bas, .barre-superposee, .groupe-gauche, .groupe-droite { pointer-events:none; }
+.superpose-haut a, .superpose-haut button, .superpose-bas a, .superpose-bas button, .superpose-bas .btn-overlay { pointer-events:auto; }
+.superpose-haut { top:22px; }
+.superpose-bas { bottom:18px; }
+.degrade-bas { height:240px; }
+
+/* 5. Progression + temps restant en couleur */
+.jauge { top:8px; bottom:auto; left:12px; right:12px; height:4px; border-radius:4px; overflow:hidden; background:rgba(255,255,255,.28); }
+.jauge i { border-radius:4px; background:#22c55e; }
+.jauge.t-mid i { background:#f59e0b; }
+.jauge.t-low i { background:#ef4444; }
+.boutique-temps { padding:2px 9px 2px 7px; border-radius:999px; background:rgba(2,6,23,.5); color:#fff; font-weight:700; }
+.boutique-temps::before { content:""; width:7px; height:7px; border-radius:50%; background:#22c55e; }
+.boutique-temps.t-mid::before { background:#f59e0b; }
+.boutique-temps.t-low::before { background:#ef4444; animation:clignote 1.2s ease-in-out infinite; }
+@keyframes clignote { 50% { opacity:.25; } }
+
+/* 4. Likes plus visibles + bouton appeler */
+.btn-like { padding:9px 14px; font-size:.85rem; }
+.btn-like svg { width:18px; height:18px; flex:0 0 18px; }
+.like-count { min-width:24px; padding:1px 8px; border-radius:999px; background:rgba(255,255,255,.22); font-size:.88rem; text-align:center; }
+.btn-appel { width:40px; height:40px; padding:0; justify-content:center; border-radius:50%; }
+.groupe-droite { display:flex; align-items:center; gap:8px; }
+
+/* 1. Cœur animé du double-tap */
+.coeur-pop { position:absolute; left:50%; top:42%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:6; pointer-events:none; filter:drop-shadow(0 6px 18px rgba(0,0,0,.45)); animation:coeurPop .8s ease-out forwards; }
+.coeur-pop svg { width:100%; height:100%; fill:var(--like-color); stroke:#fff; stroke-width:1.5; }
+@keyframes coeurPop {
+  0% { transform:scale(0); opacity:0; }
+  15% { transform:scale(1.25); opacity:1; }
+  30% { transform:scale(.95); }
+  60% { transform:scale(1.05); opacity:1; }
+  100% { transform:scale(1.3) translateY(-30px); opacity:0; }
+}
+
+/* 2. Squelette de chargement */
+.skel { position:relative; aspect-ratio:4/5; background:#0b1220; overflow:hidden; }
+.skel::after { content:""; position:absolute; inset:0; background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.09) 50%,transparent 70%); transform:translateX(-100%); animation:skel 1.4s infinite; }
+.skel .b { position:absolute; background:rgba(255,255,255,.1); border-radius:10px; }
+.skel .b1 { left:14px; top:22px; width:40px; height:40px; border-radius:50%; }
+.skel .b2 { left:64px; top:28px; width:120px; height:12px; }
+.skel .b3 { left:14px; bottom:76px; width:55%; height:18px; }
+.skel .b4 { right:14px; bottom:74px; width:80px; height:28px; border-radius:12px; }
+.skel .b5 { left:14px; bottom:18px; width:100px; height:38px; border-radius:12px; }
+@keyframes skel { to { transform:translateX(100%); } }
+
+/* 3. Tirer pour rafraîchir */
+.ptr { position:fixed; top:calc(env(safe-area-inset-top,0px) + 8px); left:50%; width:40px; height:40px; margin-left:-20px; border-radius:50%; background:var(--card); box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center; z-index:3000; opacity:0; transform:translateY(-70px); pointer-events:none; }
+.ptr.anim { transition:transform .25s ease, opacity .25s ease; }
+.ptr svg { width:20px; height:20px; color:var(--accent); transition:transform .2s; }
+.ptr.pret svg { transform:rotate(180deg); }
+.ptr.charge svg { animation:tourne .8s linear infinite; }
+@keyframes tourne { to { transform:rotate(360deg); } }
+
+/* ========== MOBILE ET PWA : fil continu, sans aucun espace ========== */
+@media (max-width:999px) {
+  main { padding:0; }
+  #fil { display:block; margin:0; padding:0; background:#0b1220; }
+  .post, .pub-card, .skel {
+    position:relative; display:block; width:100%;
+    margin:0; padding:0; border:0; border-radius:0; box-shadow:none;
+    aspect-ratio:4/5; overflow:hidden; background:#0b1220; scroll-margin-top:0;
+  }
+  #fil > * + * { margin-top:-1px; }   /* supprime la ligne de 1px */
+  .vide { color:#94a3b8; }
+  .post .photo-plein img { transform:none; }
+  .post:active .photo-plein img { transform:scale(1.015); }
+
+  /* Publicité : même cadre, signature propre */
+  .pub-card { color:#fff; }
+  .pub-wrap { position:absolute; inset:0; }
+  .pub-slides { width:100%; height:100%; aspect-ratio:auto; max-height:none; scroll-snap-type:x mandatory; }
+  .pub-slides img { height:100%; scroll-snap-align:center; }
+  .pub-card::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:5px; z-index:7;
+    background:linear-gradient(90deg,#a855f7,#ec4899,#f59e0b,#a855f7);
+    background-size:200% 100%; animation:pubFlow 4s linear infinite;
+  }
+  @keyframes pubFlow { to { background-position:200% 0; } }
+  .pub-tag {
+    top:14px; left:14px; padding:6px 12px; font-size:.68rem; font-weight:800;
+    letter-spacing:.06em; text-transform:uppercase; color:#fff;
+    background:linear-gradient(135deg,#a855f7,#ec4899); border-radius:999px;
+    box-shadow:0 4px 14px rgba(236,72,153,.45);
+  }
+  .pub-dots { top:20px; bottom:auto; left:auto; right:14px; gap:4px; justify-content:flex-end; }
+  .pub-dots i { width:20px; height:3px; border-radius:2px; background:rgba(255,255,255,.35); }
+  .pub-dots i.on { background:#fff; }
+  .pub-body {
+    position:absolute; left:0; right:0; bottom:0; z-index:4;
+    display:flex; flex-direction:column; align-items:stretch; gap:14px;
+    padding:120px 16px 24px; pointer-events:none;
+    background:linear-gradient(0deg,rgba(2,6,23,.96) 0%,rgba(2,6,23,.7) 55%,rgba(2,6,23,0) 100%);
+  }
+  .pub-txt { flex:none; }
+  .pub-txt strong { color:#fff; font-size:1.4rem; font-weight:800; line-height:1.2; letter-spacing:-.02em; margin-bottom:6px; text-shadow:0 2px 12px rgba(0,0,0,.5); }
+  .pub-txt span { color:rgba(255,255,255,.9); font-size:.92rem; line-height:1.4; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pub-cta { position:relative; overflow:hidden; text-align:center; font-size:1rem; padding:15px; border-radius:16px; box-shadow:0 10px 28px rgba(236,72,153,.5); animation:pubPulse 2.2s ease-in-out infinite; }
+  .pub-cta::after { content:""; position:absolute; top:0; bottom:0; width:40%; left:-60%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); transform:skewX(-20deg); animation:pubShine 3s ease-in-out infinite; }
+  @keyframes pubPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.03); } }
+  @keyframes pubShine { 0%,55% { left:-60%; } 100% { left:130%; } }
+
+  .top-bar {
+    position:sticky; top:0; z-index:50;
+    background:var(--bg-color);
+    background:color-mix(in srgb,var(--bg-color) 88%,transparent);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  }
+  .filtres-genres { padding:10px 14px 12px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .pub-cta, .pub-cta::after, .pub-card::after, .skel::after, .boutique-temps::before { animation:none !important; }
+}
+@media (display-mode:standalone) {
+  .top-bar { padding-top:calc(14px + env(safe-area-inset-top,0px)); }
+  body { padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
+}
+
+  /* ========== ORDINATEUR : colonne boutiques + mur de stories ========== */
+  @media (min-width:1000px) {
+    body { padding-bottom:48px; }
+    main { max-width:1320px; padding:0 32px 40px; display:grid; grid-template-columns:260px minmax(0,1fr); gap:36px; align-items:start; }
+    .cote { position:sticky; top:0; max-height:100vh; overflow-y:auto; padding:28px 0 100px; scrollbar-width:thin; }
+    .top-bar { padding:0 4px 20px; justify-content:flex-start; }
+    h1 { font-size:2rem; }
+    .filtres-genres { flex-wrap:wrap; padding:18px 0 0; border-top:1px solid var(--border-color); }
+    .ronds { flex-direction:column; gap:2px; padding:0 0 14px; border:0; overflow:visible; }
+    .moi, .rond { flex:none; width:100%; }
+    .rond { display:flex; align-items:center; gap:12px; padding:7px 8px; border-radius:14px; text-align:left; }
+    .rond:hover { background:var(--accent-soft); }
+    .anneau { width:50px; height:50px; flex:0 0 50px; margin:0; }
+    .legende { margin:0; min-width:0; font-size:.88rem; }
+    .moi .rond { padding-right:44px; }
+    .plus { top:19px; right:8px; }
+    #fil { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:20px; padding-top:28px; align-items:start; }
+    .post { margin:0; aspect-ratio:3/4; border-radius:18px; }
+    .post .photo-plein img { transition:transform .35s ease; }
+    .post:hover .photo-plein img { transform:scale(1.03); }
+    .barre-superposee { flex-wrap:wrap; }
+    .pub-card { grid-column:1/-1; margin:8px 0; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+    .pub-slides { height:100%; }
+    .pub-body { flex-direction:column; align-items:flex-start; justify-content:center; padding:28px; gap:18px; }
+    .pub-txt { flex:none; width:100%; }
+    .pub-txt strong { font-size:1.45rem; line-height:1.2; margin-bottom:8px; }
+    .pub-txt span { font-size:.95rem; white-space:normal; }
+    .vide { grid-column:1/-1; padding:64px 20px; font-size:1rem; }
+    .feuille { align-items:center; }
+    form { border-radius:22px; padding:22px; }
+    .toast-story { bottom:28px; }
+  }
+
+  /* ===== Supprime les bleus natifs d'Android ===== */
+  html, * { -webkit-tap-highlight-color:transparent; }
+
+  /* Pas de cadre de focus après un appui (il reste visible au clavier) */
+  :focus:not(:focus-visible) { outline:none; }
+  a:focus, button:focus, select:focus { outline:none; }
+
+  /* Pas de sélection de texte bleue sur le fil, les boutons et la navigation */
+  .post, .pub-card, .ronds, .filtres-genres, .top-bar, #veaNav, button, a {
+    -webkit-user-select:none; user-select:none;
+  }
+  input, textarea { -webkit-user-select:text; user-select:text; }
+  ::selection { background:rgba(2,132,199,.25); }
+
+  /* Pas d'image fantôme à l'appui long */
+  img { -webkit-user-drag:none; user-drag:none; }
+
+  /* Champs remplis automatiquement : plus de fond bleuté */
+  input:-webkit-autofill {
+    -webkit-box-shadow:0 0 0 100px var(--bg-color) inset;
+    -webkit-text-fill-color:var(--text-color);
+  }
+</style>
+</head>
+<body>
+<main>
+  <aside class="cote">
+  <div class="top-bar">
+    <h1 data-i18n="heading">Vitrines</h1>
+    <span class="pill-12h">12H</span>
+  </div>
+  <div class="ronds" id="ronds"></div>
+  <div class="filtres-genres" id="filtresGenres" hidden></div>
+  </aside>
+  <div id="fil" aria-busy="true">
+    <div class="skel"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i></div>
+    <div class="skel"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i></div>
+  </div>
+</main>
+<div class="ptr" id="ptr" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+</div>
+
+<div class="toast-story" id="toastStory" role="status" aria-live="polite"></div>
+
+<div class="feuille" id="feuille">
+  <form id="formulaire">
+    <strong data-i18n="modalTitle">Nouvelle vitrine (12 h)</strong>
+    <input type="file" id="fichier" accept="image/*" required>
+    <img id="apercu" alt="Aperçu">
+    <input id="nom" data-i18n-ph="phName" placeholder="Nom de l'article" maxlength="60" required>
+
+    <select id="type" required>
+      <option value="" disabled selected data-i18n="selectType">Choisir le genre</option>
+      <option value="Habits" data-i18n="optHabits">Habits</option>
+      <option value="Meubles" data-i18n="optFurniture">Meubles</option>
+      <option value="Appareils Electroniques" data-i18n="optElectronics">Appareils Électroniques</option>
+      <option value="Perruques" data-i18n="optWigs">Perruques</option>
+      <option value="Chaussures" data-i18n="optShoes">Chaussures</option>
+      <option value="Cosmétiques" data-i18n="optCosmetics">Cosmétiques</option>
+    </select>
+
+    <div class="ligne">
+      <input id="prix" type="number" inputmode="decimal" min="0" step="any" data-i18n-ph="phPrice" placeholder="Prix" required>
+      <select id="devise">
+        <option value="$">$</option>
+        <option value="FC">FC</option>
+        <option value="USD">USD</option>
+        <option value="CDF">CDF</option>
+        <option value="RWF">RWF</option>
+        <option value="BIF">BIF</option>
+      </select>
+    </div>
+    <div id="message" role="alert"></div>
+    <button id="publier" type="submit" data-i18n="btnPublish">Publier</button>
+    <button type="button" id="fermer" data-i18n="btnCancel">Annuler</button>
+  </form>
+</div>
+
+<script type="module">
+  import { partager, SITE_URL } from "./partage.js";
+  import { initializeApp } from "firebase/app";
+  import {
+    initializeFirestore, collection, query, where, orderBy, limit,
+    getDocs, getDoc, getDocFromServer, getDocsFromServer, addDoc, updateDoc, setDoc, deleteDoc, doc, serverTimestamp, Timestamp,
+    writeBatch, runTransaction, increment, arrayUnion, arrayRemove
+  } from "firebase/firestore";
+  import { initializeAuth, indexedDBLocalPersistence, getAuth, onAuthStateChanged } from "firebase/auth";
+  import { Capacitor } from "@capacitor/core";
+
+  const CLOUD_NAME = "t7p90uie";
+  const UPLOAD_PRESET = "vea-upload";
+  const CLOUDINARY_API_KEY = "897827468582151";
+  const CLOUDINARY_API_SECRET = "fptH9ot6EpUSKh2aiICiUqTtY8c";
+  const DUREE = 12 * 3600 * 1000;
+  const SLOTS = ["s0", "s1", "s2"];
+  const MAX_STORIES = SLOTS.length;   // stories actives maximum par vendeur   // stories actives maximum par vendeur
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCY5GYE-TeUEVu6rkYQcwIkELmTM-mPZEc",
+    authDomain: "v-ea-fb4c4.firebaseapp.com",
+    projectId: "v-ea-fb4c4",
+    storageBucket: "v-ea-fb4c4.firebasestorage.app",
+    messagingSenderId: "357462139035",
+    appId: "1:357462139035:web:7aa2ee50350d88a843a63e"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+  const auth = Capacitor.isNativePlatform()
+    ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+    : getAuth(app);
+
+  const I18N = {
+    fr: {
+      pageTitle: "Vitrines 12h - Vea Market",
+      callLabel: "Appeler", refreshed: "Fil mis à jour ✓",
+      limitReached: (n) => `Limite atteinte : ${n} vitrines actives maximum. Retirez-en une ou attendez son expiration.`,
+      heading: "Vitrines",
+      loading: "Chargement...",
+      empty: "Aucun produit en vitrine pour le moment.",
+      loadError: "Impossible de charger les vitrines. Vérifiez la connexion.",
+      modalTitle: "Nouvelle vitrine (12 h)",
+      phName: "Nom de l'article",
+      selectType: "Choisir le genre",
+      optHabits: "Habits",
+      optFurniture: "Meubles",
+      optElectronics: "Appareils Électroniques",
+      optWigs: "Perruques",
+      optShoes: "Chaussures",
+      optCosmetics: "Cosmétiques",
+      phPrice: "Prix",
+      btnPublish: "Publier",
+      publishing: "Envoi...",
+      btnCancel: "Annuler",
+      remove: "Retirer",
+      confirmRemove: "Retirer cette vitrine ?",
+      sponsored: "Sponsorisé",
+      defaultShop: "Boutique",
+      likeLabel: "J'aime",
+      viewsLabel: (n) => `${n} vue${n > 1 ? "s" : ""}`,
+      whatsappLabel: "WhatsApp",
+      allGenres: "Tous",
+      remaining: (h, m) => `Reste ${h > 0 ? h + " h " : ""}${m} min`,
+      expiringSoon: "Bientôt expirée",
+      linkCopied: "Lien de la story copié ✓",
+      likeError: "Action impossible, réessayez."
+    },
+    en: {
+      pageTitle: "12h Showcases - Vea Market",
+      heading: "Showcases",
+      limitReached: (n) => `Limit reached: ${n} active showcases maximum. Remove one or wait for it to expire.`,
+      callLabel: "Call", refreshed: "Feed updated ✓",
+      loading: "Loading...",
+      empty: "No products in showcase right now.",
+      loadError: "Unable to load showcases. Check your connection.",
+      modalTitle: "New showcase (12h)",
+      phName: "Product name",
+      selectType: "Choose category",
+      optHabits: "Clothes",
+      optFurniture: "Furniture",
+      optElectronics: "Electronics",
+      optWigs: "Wigs",
+      optShoes: "Shoes",
+      optCosmetics: "Cosmetics",
+      phPrice: "Price",
+      btnPublish: "Publish",
+      publishing: "Uploading...",
+      btnCancel: "Cancel",
+      remove: "Remove",
+      confirmRemove: "Remove this showcase item?",
+      sponsored: "Sponsored",
+      defaultShop: "Shop",
+      likeLabel: "Like",
+      viewsLabel: (n) => `${n} view${n > 1 ? "s" : ""}`,
+      whatsappLabel: "WhatsApp",
+      allGenres: "All",
+      remaining: (h, m) => `${h > 0 ? h + "h " : ""}${m}m left`,
+      expiringSoon: "Expiring soon",
+      linkCopied: "Showcase link copied ✓",
+      likeError: "Action failed, please try again."
+    },
+    ln: {
+      pageTitle: "Biloko ya 12h - Vea Market",
+      heading: "Vitrines",
+      callLabel: "Benga", refreshed: "Ekomi sika ✓",
+      limitReached: (n) => `Olekisi ${n} ya vitrine. Longola moko to zela esila.`,
+      loading: "Ezali koya...",
+      empty: "Eloko moko te na vitrine sikoyo.",
+      loadError: "Tokoki kozwa biloko te. Tala internet na yo.",
+      modalTitle: "Vitrine ya sika (12h)",
+      phName: "Nkombo ya eloko",
+      selectType: "Pona lolenge",
+      optHabits: "Bilamba",
+      optFurniture: "Bameuble",
+      optElectronics: "Ba appareils",
+      optWigs: "Perruques",
+      optShoes: "Basapato",
+      optCosmetics: "Cosmétiques",
+      phPrice: "Ntalo",
+      btnPublish: "Tinda",
+      publishing: "Kotinda...",
+      btnCancel: "Kozonga",
+      remove: "Longola",
+      confirmRemove: "Olingi kolongola eloko oyo?",
+      sponsored: "Sponsorisé",
+      defaultShop: "Boutique",
+      likeLabel: "Nalingi",
+      viewsLabel: (n) => `${n} botali`,
+      whatsappLabel: "WhatsApp",
+      allGenres: "Nionso",
+      remaining: (h, m) => `Etikali ${h > 0 ? h + "h " : ""}${m}min`,
+      expiringSoon: "Ekomi na suka",
+      linkCopied: "Lien ekopi ✓",
+      likeError: "Ekoki te, meka lisusu."
+    },
+    sw: {
+      pageTitle: "Maonyesho 12h - Vea Market",
+      heading: "Vitrines",
+      loading: "Inapakia...",
+      callLabel: "Piga simu", refreshed: "Imesasishwa ✓",
+      limitReached: (n) => `Kikomo: vitrine ${n} tu zinazotumika. Ondoa moja au subiri iishe.`,
+      empty: "Hakuna bidhaa kwenye vitrine kwa sasa.",
+      loadError: "Imeshindwa kupakia vitrine. Angalia intaneti.",
+      modalTitle: "Vitrine mpya (12h)",
+      phName: "Jina la bidhaa",
+      selectType: "Chagua aina",
+      optHabits: "Nguo",
+      optFurniture: "Samani",
+      optElectronics: "Vifaa vya elektroniki",
+      optWigs: "Wigi",
+      optShoes: "Viatu",
+      optCosmetics: "Vipodozi",
+      phPrice: "Bei",
+      btnPublish: "Chapisha",
+      publishing: "Inatuma...",
+      btnCancel: "Ghairi",
+      remove: "Ondoa",
+      confirmRemove: "Kuondoa bidhaa hii?",
+      sponsored: "Imedhaminiwa",
+      defaultShop: "Duka",
+      likeLabel: "Pendwa",
+      viewsLabel: (n) => `${n} mtazamo${n > 1 ? "s" : ""}`,
+      whatsappLabel: "WhatsApp",
+      allGenres: "Zote",
+      remaining: (h, m) => `Imebaki ${h > 0 ? h + "s " : ""}${m}dk`,
+      expiringSoon: "Inaisha muda si mrefu",
+      linkCopied: "Kiungo kimenakiliwa ✓",
+      likeError: "Imeshindwa, jaribu tena."
+    }
+  };
+
+  let lang = localStorage.getItem("app_lang") || "fr";
+  const dict = () => ({ ...I18N.fr, ...(I18N[lang] || {}) });
+
+  let toastTimer = null;
+  function showStoryToast(msg) {
+    const el = document.getElementById("toastStory");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function applyTheme(theme) {
+    const val = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = val;
+    document.documentElement.setAttribute("data-theme", val);
+    document.body.classList.toggle("dark-mode", val === "dark");
+    localStorage.setItem("app_theme", val);
+  }
+
+  function applyLang(nextLang) {
+    lang = I18N[nextLang] ? nextLang : "fr";
+    document.documentElement.lang = lang;
+    localStorage.setItem("app_lang", lang);
+    const t = dict();
+    document.title = t.pageTitle;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.dataset.i18n;
+      if (typeof t[k] === "string") el.textContent = t[k];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+      const k = el.dataset.i18nPh;
+      if (typeof t[k] === "string") el.placeholder = t[k];
+    });
+  }
+
+  applyTheme(localStorage.getItem("app_theme") || "light");
+  applyLang(lang);
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "app_theme") applyTheme(e.newValue || "light");
+    if (e.key === "app_lang") { applyLang(e.newValue || "fr"); dessiner(); }
+  });
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+
+  const lireShopName = (data, fallback = "") => {
+    const val = data && typeof data.shopName === "string" ? data.shopName.trim() : "";
+    if (val) return val;
+    const fb = typeof fallback === "string" ? fallback.trim() : "";
+    return fb || dict().defaultShop;
+  };
+
+  const nettoyerWhatsapp = (num) => String(num || "").replace(/[^\d]/g, "");
+  const lienBoutiqueUrl = (vendeurId, shopName) => {
+    const params = new URLSearchParams();
+    if (vendeurId) params.set("vendeurId", vendeurId);
+    if (shopName) params.set("shop", shopName);
+    return `visit-visit-v.html?${params.toString()}`;
+  };
+
+  let moi = null, profil = {}, colVendeur = null, stories = [];
+  let genreActif = "__ALL__";
+  const vendeurs = new Map();
+  const vuesEnregistrees = new Set();
+
+// ---------- HORLOGE DU SERVEUR ----------
+let decalage = 0;
+const nowServeur = () => Date.now() + decalage;
+
+async function synchroniserHorloge(uid) {
+  try {
+    const ref = doc(db, "horloge", uid);
+    const t0 = Date.now();
+    await setDoc(ref, { t: serverTimestamp() });
+    const snap = await getDocFromServer(ref);
+    const t1 = Date.now();
+    decalage = snap.data().t.toMillis() - (t0 + t1) / 2;
+  } catch (e) { console.error("horloge :", e); }
+}
+
+const finDe = (s) => {
+  const e = s.expiresAt?.toMillis?.() || 0;
+  const c = s.createdAt?.toMillis?.() || 0;
+  return c ? Math.min(e || Infinity, c + DUREE) : e;
+};
+
+async function sha1Hex(texte) {
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(texte));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function supprimerPhotoCloudinary(publicId) {
+  const timestamp = Math.floor(nowServeur() / 1000);
+  const signature = await sha1Hex(`public_id=${publicId}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`);
+  const fd = new FormData();
+  fd.append("public_id", publicId);
+  fd.append("timestamp", String(timestamp));
+  fd.append("api_key", CLOUDINARY_API_KEY);
+  fd.append("signature", signature);
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/destroy`, { method: "POST", body: fd });
+  const j = await r.json();
+  return j.result === "ok" || j.result === "not found";
+}
+
+let nettoyageFait = false;
+async function nettoyerExpirees() {
+  if (nettoyageFait) return;
+  nettoyageFait = true;
+  try {
+    const limite = Timestamp.fromMillis(nowServeur() - DUREE);
+    const snap = await getDocs(query(collection(db, "stories"), where("createdAt", "<", limite), limit(20)));
+    for (const d of snap.docs) {
+      const { publicId } = d.data();
+      if (publicId && !(await supprimerPhotoCloudinary(publicId))) continue;
+      await deleteDoc(d.ref);
+    }
+  } catch (e) { console.error("nettoyage :", e); }
+}
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = "index.html"; return; }
+    moi = user;
+    currentUser = user;
+    try {
+      for (const col of ["vendeurs_clients", "vendeurs", "acheteurs"]) {
+        const s = await getDoc(doc(db, col, user.uid));
+        if (!s.exists()) continue;
+        profil = s.data() || {};
+        if (col !== "acheteurs") colVendeur = col;
+        break;
+      }
+      if (!localStorage.getItem("app_lang") && profil.langue) applyLang(profil.langue);
+      if (!localStorage.getItem("app_theme") && typeof profil.darkMode === "boolean") {
+        applyTheme(profil.darkMode ? "dark" : "light");
+      }
+    } catch (e) { console.error("profil :", e); }
+    const addr = profil.address || {};
+    userCity = addr.city || profil.city || profil.ville || "";
+    userProvince = addr.province || profil.province || "";
+    userCountry = addr.country || profil.country || profil.pays || "";
+
+    await synchroniserHorloge(user.uid);
+    await charger();
+    await chargerPubs();
+    nettoyerExpirees();
+  });
+
+  const monNomBoutique = () => lireShopName(profil, dict().defaultShop);
+
+let abonnements = [];
+async function chargerAbonnements() {
+  try {
+    let s = await getDoc(doc(db, "acheteurs", moi.uid));
+    if (!s.exists()) s = await getDoc(doc(db, "vendeurs_clients", moi.uid));
+    abonnements = s.exists() && Array.isArray(s.data().abonnements) ? s.data().abonnements : [];
+  } catch (e) { console.error("abonnements :", e); }
+}
+
+async function charger() {
+  try {
+    const snap = await getDocsFromServer(query(
+      collection(db, "stories"),
+      where("createdAt", ">", Timestamp.fromMillis(nowServeur() - DUREE)),
+      orderBy("createdAt", "desc"),
+      limit(150)
+    ));
+    stories = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    await chargerAbonnements();
+    await chargerVendeurs();
+    dessiner();
+  } catch (e) {
+    console.error(e);
+    showStoryToast("Erreur : " + (e.code || e.message));
+    if (!stories.length) $("fil").innerHTML = `<p class="vide">${esc(dict().loadError)} (${esc(e.code || e.message)})</p>`;
+  }
+}
+
+  async function chargerVendeurs() {
+    const ids = [...new Set([...stories.map((s) => s.vendeurId), ...abonnements])]
+  .filter((id) => id && id !== moi.uid && !vendeurs.has(id));
+    if (!ids.length) return;
+    await Promise.all(ids.map(async (id) => {
+      try {
+        for (const col of ["vendeurs", "vendeurs_clients"]) {
+          const s = await getDoc(doc(db, col, id));
+          if (s.exists()) { vendeurs.set(id, s.data() || {}); break; }
+        }
+      } catch (e) { console.error("vendeur :", e); }
+    }));
+  }
+
+  const infosVendeur = (id) => (id === moi.uid ? profil : vendeurs.get(id)) || {};
+    // Localisation d'une story = localisation de son vendeur
+  const geoDe = (id) => {
+    const v = infosVendeur(id);
+    const a = v.address || {};
+    return {
+      ville: normGeo(a.city || v.city || v.ville),
+      province: normGeo(a.province || v.province),
+      pays: clePays(a.country || v.country || v.pays)
+    };
+  };
+  // 0 = ma ville, 1 = ma province, 2 = mon pays, 3 = autres pays
+  const rangGeo = (s) => {
+    const g = geoDe(s.vendeurId);
+    const v = normGeo(userCity), pr = normGeo(userProvince), pa = clePays(userCountry);
+    if (v && g.ville === v) return 0;
+    if (pr && g.province === pr) return 1;
+    if (pa && g.pays === pa) return 2;
+    return 3;
+  };
+  const dateStory = (s) => s.createdAt?.toMillis?.() || 0;
+  const nomDeBoutiqueStory = (s) => lireShopName(infosVendeur(s.vendeurId), s.shopName);
+  const whatsappStory = (s) => {
+    const v = infosVendeur(s.vendeurId);
+    return String(v.whatsapp || v.telephone || v.phone || s.whatsapp || "").trim();
+  };
+  const telephoneStory = (s) => {
+    const v = infosVendeur(s.vendeurId);
+    return String(v.telephone || v.phone || v.whatsapp || s.whatsapp || "").replace(/[^\d+]/g, "");
+  };
+
+  function contenuAvatar(id, nom) {
+    const v = infosVendeur(id);
+    const src = v.photoUrl || v.photo;
+    return src ? `<img src="${esc(src)}" alt="" loading="eager" decoding="async">` : esc((nom || "?").charAt(0).toUpperCase());
+  }
+  const avatar = (id, nom) => `<span class="avatar">${contenuAvatar(id, nom)}</span>`;
+
+  const niveau = (fin) => {
+    const r = fin - nowServeur();
+    return r <= 3600000 ? "t-low" : r <= 6 * 3600000 ? "t-mid" : "t-ok";
+  };
+
+  const estBientotExpire = (fin) => {
+    const reste = fin - nowServeur();
+    return reste > 0 && reste <= 60 * 60 * 1000;
+  };
+
+  const tempsRestant = (fin, estProprietaire = false) => {
+    const reste = Math.max(0, fin - nowServeur());
+    const h = Math.floor(reste / 3600000);
+    const m = Math.floor(reste / 60000) % 60;
+    const base = dict().remaining(h, m);
+    return (estProprietaire && estBientotExpire(fin)) ? `${base} • ${dict().expiringSoon}` : base;
+  };
+  const largeur = (fin) => Math.max(0, Math.min(100, (fin - nowServeur()) / DUREE * 100));
+
+  // Une seule vue par utilisateur, même après rechargement ou sur un autre appareil
+  async function compterVueUnique(col, id, donnees) {
+    const cle = `vea_vu_${col}_${id}_${moi.uid}`;
+    if (localStorage.getItem(cle)) return false;
+    const parent = doc(db, col, id);
+    const marque = doc(db, col, id, "vuesPar", moi.uid);
+    const ecrire = (t) => { t.set(marque, donnees); t.update(parent, { vues: increment(1) }); };
+    try {
+      let nouvelle;
+      try {
+        nouvelle = await runTransaction(db, async (t) => {
+          if ((await t.get(marque)).exists()) return false;
+          ecrire(t);
+          return true;
+        });
+      } catch (e) {
+        if (e.code !== "permission-denied") throw e;
+        const lot = writeBatch(db);   // lecture interdite par les règles : mémoire de l'appareil
+        ecrire(lot);
+        await lot.commit();
+        nouvelle = true;
+      }
+      localStorage.setItem(cle, "1");
+      return nouvelle;
+    } catch (e) { console.error("vue :", e); return false; }
+  }
+
+  async function enregistrerVueStory(storyId, vendeurId) {
+    if (!moi || !storyId || vuesEnregistrees.has(storyId)) return;
+    vuesEnregistrees.add(storyId);
+    const nouvelle = await compterVueUnique("stories", storyId, {
+      viewedAt: serverTimestamp(),
+      isOwner: vendeurId === moi.uid
+    });
+    const sObj = stories.find((x) => x.id === storyId);
+    if (!nouvelle || !sObj) return;
+    sObj.vues = (Number(sObj.vues) || 0) + 1;
+    const el = document.querySelector(`.post[data-id="${CSS.escape(storyId)}"] .vues-val`);
+    if (el) el.textContent = dict().viewsLabel(sObj.vues);
+  }
+
+  const storyObserver = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const id = en.target.dataset.id;
+      const vid = en.target.dataset.vendeurId;
+      storyObserver.unobserve(en.target);
+      if (id) enregistrerVueStory(id, vid);
+    });
+  }, { threshold: 0.55 });
+
+  function post(s) {
+    const fin = finDe(s);
+    const lienProduit = `article.html?story=${encodeURIComponent(s.id)}`;
+    const image = String(s.image || "").replace("/upload/", "/upload/f_auto,q_auto,w_900/");
+    const boutique = nomDeBoutiqueStory(s);
+    const lienBoutique = lienBoutiqueUrl(s.vendeurId, boutique);
+    const estProprietaire = s.vendeurId === moi.uid;
+    const urgent = estProprietaire && estBientotExpire(fin);
+
+    const likedBy = Array.isArray(s.likedBy) ? s.likedBy : [];
+    const aLike = likedBy.includes(moi.uid);
+    const nbLikes = Math.max(Number(s.likes) || 0, likedBy.length);
+    const nbVues = Number(s.vues) || 0;
+
+    const waDigits = nettoyerWhatsapp(whatsappStory(s));
+    const waHref = waDigits
+      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Bonjour ${boutique}, je vous contacte pour : ${s.nom || "votre story"}`)}`
+      : "";
+
+    const vuesHtml = estProprietaire
+      ? `<span class="btn-overlay" title="${esc(dict().viewsLabel(nbVues))}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span class="vues-val">${esc(dict().viewsLabel(nbVues))}</span>
+        </span>`
+      : "";
+
+    const waHtml = waHref
+      ? `<a class="btn-overlay btn-whatsapp" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>${esc(dict().whatsappLabel)}</span>
+        </a>`
+      : "";
+
+    const niv = niveau(fin);
+    const tel = telephoneStory(s);
+    const appelHtml = tel
+      ? `<a class="btn-overlay btn-appel" href="tel:${esc(tel)}" aria-label="${esc(dict().callLabel)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </a>`
+      : "";
+
+    return `<article class="post" id="s-${esc(s.id)}" data-id="${esc(s.id)}" data-vendeur-id="${esc(s.vendeurId)}" data-fin="${fin}">
+      <a class="photo-plein" href="${lienProduit}">
+        <img src="${esc(image)}" alt="${esc(s.nom)}" loading="eager" decoding="async">
+      </a>
+      <div class="degrade-haut"></div>
+      <div class="degrade-bas"></div>
+
+      <div class="superpose-haut">
+        <a class="lien-boutique" href="${esc(lienBoutique)}">
+          ${avatar(s.vendeurId, boutique)}
+          <div class="boutique-meta">
+            <span class="boutique-nom">${esc(boutique)}</span>
+            <span class="boutique-temps ${niv}">${esc(tempsRestant(fin, estProprietaire))}</span>
+          </div>
+        </a>
+        <div class="actions-haut">
+          <button type="button" class="btn-icone-haut btn-partager" data-share-id="${esc(s.id)}" aria-label="Partager">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+          </button>
+          ${estProprietaire ? `<button type="button" class="retirer" data-id="${esc(s.id)}">${esc(dict().remove)}</button>` : ""}
+        </div>
+      </div>
+
+      <div class="superpose-bas">
+        <a class="ligne-produit" href="${lienProduit}">
+          <div class="produit-texte">
+            <span class="produit-genre">${esc(s.type)}</span>
+            <div class="produit-nom">${esc(s.nom)}</div>
+          </div>
+          <span class="produit-prix">${esc(s.prix)} ${esc(s.devise)}</span>
+        </a>
+
+        <div class="barre-superposee">
+          <div class="groupe-gauche">
+            <button type="button" class="btn-overlay btn-like ${aLike ? "liked" : ""}" data-like-id="${esc(s.id)}" aria-pressed="${aLike}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>${esc(dict().likeLabel)}</span>
+              <strong class="like-count">${nbLikes}</strong>
+            </button>
+            ${vuesHtml}
+          </div>
+          <div class="groupe-droite">${appelHtml}${waHtml}</div>
+        </div>
+      </div>
+
+      <div class="jauge ${niv}"><i style="width:${largeur(fin)}%"></i></div>
+    </article>`;
+  }
+
+  // ---- Publicités : même code que acceuil.html ----
+  let currentUser = null, userCity = "", userProvince = "", userCountry = "";
+    const countryCodeMap = {
+      "congo": "cg",
+      "république démocratique du congo": "cd",
+      "rdc": "cd",
+      "congo-kinshasa": "cd",
+      "congo kinshasa": "cd",
+      "kinshasa": "cd",
+      "goma": "cd",
+      "burundi": "bi",
+      "bujumbura": "bi",
+      "kigali": "rw",
+      "france": "fr",
+      "belgique": "be",
+      "canada": "ca",
+      "cameroun": "cm",
+      "côte d'ivoire": "ci",
+      "cote d'ivoire": "ci",
+      "sénégal": "sn",
+      "senegal": "sn",
+      "états-unis": "us",
+      "usa": "us"
+    };
+
+const optimise = (url, w = 500) =>
+  typeof url === "string" && url.includes("res.cloudinary.com") && !url.includes("/upload/f_auto")
+    ? url.replace("/upload/", `/upload/f_auto,q_auto,w_${w}/`)
+    : url;
+
+
+const PUB_PREMIERE = 3;
+const PUB_ENSUITE = 6;
+const PUB_POIDS = { ville: 3, province: 2, pays: 1 };
+let pubsActives = [], compteurPub = 0, seuilPub = PUB_PREMIERE, roueIdx = 0;
+const pubsVues = new Set();
+const normGeo = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const clePays = (x) => { const k = String(x || "").toLowerCase().trim(); return countryCodeMap[k] || normGeo(x); };
+const msDe = (v) => !v ? 0 : (v.toDate ? v.toDate().getTime() : typeof v.seconds === "number" ? v.seconds * 1000 : new Date(v).getTime());
+
+try { const c = JSON.parse(localStorage.getItem("vea_pubs_cache") || "null"); if (c && Array.isArray(c.items)) pubsActives = c.items; } catch (_) {}
+
+async function chargerPubs() {
+  try {
+    const c = JSON.parse(localStorage.getItem("vea_pubs_cache") || "null");
+    if (c && Date.now() - c.t < 10 * 60 * 1000) return;
+    const snap = await getDocs(query(collection(db, "pubs"), where("statut", "==", "active"), limit(100)));
+    pubsActives = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    localStorage.setItem("vea_pubs_cache", JSON.stringify({ t: Date.now(), items: pubsActives }));
+    dessiner();
+  } catch (e) { console.error("pubs :", e); }
+}
+
+function roueDePubs() {
+  const now = Date.now(), v = normGeo(userCity), pr = normGeo(userProvince), pa = clePays(userCountry);
+  const ok = [];
+  for (const p of pubsActives) {
+    if (msDe(p.startAt) > now || msDe(p.endAt) <= now) continue;
+    const a = p.audience || {};
+    const ap = clePays(a.pays || a.paysKey);
+    if (ap && pa && ap !== pa) continue;
+    const vise = a.type === "ville" ? !!v && a.villeKey === v
+      : a.type === "province" ? !!pr && a.provinceKey === pr
+      : a.type === "pays" ? !!ap && ap === pa : false;
+    if (vise) ok.push({ p, w: PUB_POIDS[a.type] || 1 });
+  }
+  ok.sort((x, y) => y.w - x.w);
+  const roue = [];
+  for (let r = 0; r < 3; r++) ok.forEach((x) => { if (x.w > r) roue.push(x.p); });
+  return roue;
+}
+function prochainePub() {
+  const roue = roueDePubs();
+  return roue.length ? roue[roueIdx++ % roue.length] : null;
+}
+
+const pubObserver = new IntersectionObserver((entries) => {
+  entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    const id = en.target.dataset.pubId;
+    pubObserver.unobserve(en.target);
+    if (!id || pubsVues.has(id)) return;
+    pubsVues.add(id);
+    compterVueUnique("pubs", id, { createdAt: serverTimestamp() });
+  });
+}, { threshold: 0.6 });
+
+function creerCartePub(p) {
+  const imgs = (Array.isArray(p.images) ? p.images : []).slice(0, 10);
+  const el = document.createElement("a");
+  el.className = "pub-card";
+  el.href = `article.html?pub=${encodeURIComponent(p.id)}`;
+  el.setAttribute("aria-label", `Voir la publicité : ${p.titre || ""}`);
+  el.dataset.pubId = p.id;
+  el.innerHTML = `<div class="pub-wrap"><span class="pub-tag">${esc(dict().sponsored)}</span>
+    <div class="pub-slides">${imgs.map((u, i) => `<img src="${esc(optimise(u, 800))}" alt="" loading="${i ? "lazy" : "eager"}" decoding="async">`).join("")}</div>
+    ${imgs.length > 1 ? `<div class="pub-dots">${imgs.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>
+    <div class="pub-body"><div class="pub-txt"><strong>${esc(p.titre)}</strong><span>${esc(p.texte)}</span></div><div class="pub-cta">${esc(p.bouton || "Voir")}</div></div>`;
+  const sl = el.querySelector(".pub-slides");
+  if (imgs.length > 1) {
+    const minuterie = setInterval(() => {
+      if (!el.isConnected) return clearInterval(minuterie);
+      if (document.hidden) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const suivante = (Math.round(sl.scrollLeft / (sl.clientWidth || 1)) + 1) % imgs.length;
+      sl.scrollTo({ left: suivante * sl.clientWidth, behavior: "smooth" });
+    }, 3500);
+  }
+  sl.addEventListener("scroll", () => {
+    const i = Math.round(sl.scrollLeft / (sl.clientWidth || 1));
+    el.querySelectorAll(".pub-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+  }, { passive: true });
+  el.onclick = (e) => {
+    e.preventDefault();
+    const aller = () => { window.location.href = el.href; };
+    const uid = moi?.uid || currentUser?.uid;
+    if (!uid) return aller();
+    const cle = `vea_clic_pubs_${p.id}_${uid}`;
+    const compterClic = async () => {
+      if (localStorage.getItem(cle)) return;
+      try {
+        await setDoc(doc(db, "pubs", p.id, "clicsPar", uid), { createdAt: serverTimestamp() });
+        await updateDoc(doc(db, "pubs", p.id), { clics: increment(1) });
+        localStorage.setItem(cle, "1");
+      } catch (_) {}
+    };
+    Promise.race([compterClic(), new Promise((r) => setTimeout(r, 500))]).then(aller);
+  };
+  pubObserver.observe(el);
+  return el;
+}
+
+
+  function dessinerFiltresGenres(actives) {
+    const cont = $("filtresGenres");
+    const genres = [...new Set(actives.map((s) => String(s.type || "").trim()).filter(Boolean))];
+    if (!genres.length) {
+      cont.hidden = true;
+      genreActif = "__ALL__";
+      return;
+    }
+    if (genreActif !== "__ALL__" && !genres.includes(genreActif)) genreActif = "__ALL__";
+    cont.hidden = false;
+    cont.innerHTML = [
+      `<button type="button" class="filtre-chip ${genreActif === "__ALL__" ? "active" : ""}" data-genre="__ALL__">${esc(dict().allGenres)}</button>`,
+      ...genres.map((g) => `<button type="button" class="filtre-chip ${genreActif === g ? "active" : ""}" data-genre="${esc(g)}">${esc(g)}</button>`)
+    ].join("");
+  }
+
+  function dessiner() {
+    storyObserver.disconnect();
+    const actives = stories
+      .filter((s) => finDe(s) > nowServeur())
+      .sort((a, b) => rangGeo(a) - rangGeo(b) || dateStory(b) - dateStory(a));
+
+    const boutiques = new Map();
+    actives.forEach((s) => { if (!boutiques.has(s.vendeurId)) boutiques.set(s.vendeurId, s); });
+    const mienne = boutiques.get(moi.uid);
+    const nomMoi = monNomBoutique();
+
+    let html = "";
+    if (colVendeur) {
+      html += `<div class="moi">
+        <button type="button" class="rond" data-aller="${mienne ? esc(mienne.id) : ""}">
+          <span class="anneau ${mienne ? "actif" : ""}">${avatar(moi.uid, nomMoi)}</span>
+          <span class="legende">${esc(nomMoi)}</span>
+        </button>
+        <button type="button" class="plus" aria-label="Ajouter une vitrine">+</button>
+      </div>`;
+    }
+    abonnements
+      .filter((id) => id !== moi.uid && vendeurs.has(id))
+      .sort((a, b) => boutiques.has(b) - boutiques.has(a))
+      .forEach((id) => {
+        const s = boutiques.get(id);
+        const v = infosVendeur(id);
+        const nomB = lireShopName(v, v.nom || s?.shopName);
+        html += `<button type="button" class="rond" data-aller="${s ? esc(s.id) : ""}" data-boutique="${esc(id)}">
+            <span class="anneau ${s ? "actif" : ""}">${avatar(id, nomB)}</span>
+            <span class="legende">${esc(nomB)}</span>
+        </button>`;
+      });
+    $("ronds").innerHTML = html;
+    $("ronds").hidden = !html;
+
+    dessinerFiltresGenres(actives);
+
+    const aAfficher = genreActif === "__ALL__"
+      ? actives
+      : actives.filter((s) => String(s.type || "").trim() === genreActif);
+
+    const fil = $("fil");
+    fil.innerHTML = "";
+    roueIdx = 0;
+
+    const toutes = genreActif === "__ALL__";
+    const pubPremiere = toutes ? prochainePub() : null;
+    if (!aAfficher.length) {
+      if (pubPremiere) fil.appendChild(creerCartePub(pubPremiere));
+      const msg = document.createElement("p");
+      msg.className = "vide";
+      msg.textContent = dict().empty;
+      fil.appendChild(msg);
+      return;
+    }
+
+    let compteur = 0;
+    let prochainSeuil = PUB_PREMIERE;
+    const frag = document.createDocumentFragment();
+
+    aAfficher.forEach((s) => {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = post(s);
+      const articleEl = wrap.firstElementChild;
+      frag.appendChild(articleEl);
+      storyObserver.observe(articleEl);
+
+      compteur++;
+      if (toutes && compteur >= prochainSeuil) {
+        const pub = prochainePub();
+        if (pub) {
+          frag.appendChild(creerCartePub(pub));
+          compteur = 0;
+          prochainSeuil = PUB_ENSUITE;
+        }
+      }
+    });
+
+    // Moins de 3 stories : une pub quand même, à la fin du fil
+    if (toutes && pubPremiere && aAfficher.length < PUB_PREMIERE) frag.appendChild(creerCartePub(pubPremiere));
+
+    fil.appendChild(frag);
+  }
+
+$("filtresGenres").addEventListener("click", (e) => {
+  const chip = e.target.closest(".filtre-chip");
+  if (!chip) return;
+  genreActif = chip.dataset.genre || "__ALL__";
+  dessiner();
+});
+$("ronds").addEventListener("click", (e) => {
+  if (e.target.closest(".plus")) return ouvrir();
+  const r = e.target.closest(".rond");
+  if (!r) return;
+  const { aller, boutique } = r.dataset;
+  if (aller) {
+    if (!$("s-" + aller)) { genreActif = "__ALL__"; dessiner(); }
+    $("s-" + aller)?.scrollIntoView({ behavior: "smooth" });
+  } else if (boutique) {
+    window.location.href = lienBoutiqueUrl(boutique, r.querySelector(".legende").textContent);
+  } else ouvrir();
+});
+const tap = { id: null, t: 0, timer: null };
+const COEUR = '<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+function coeurAnime(postEl) {
+  const h = document.createElement("span");
+  h.className = "coeur-pop";
+  h.innerHTML = COEUR;
+  postEl.appendChild(h);
+  setTimeout(() => h.remove(), 850);
+  navigator.vibrate?.(12);
+}
+
+async function basculerLike(storyId, ajoutSeulement = false) {
+  const sObj = stories.find((x) => x.id === storyId);
+  if (!moi || !sObj) return;
+  const prevLikedBy = Array.isArray(sObj.likedBy) ? [...sObj.likedBy] : [];
+  const prevCount = Math.max(Number(sObj.likes) || 0, prevLikedBy.length);
+  const dejaLike = prevLikedBy.includes(moi.uid);
+  if (ajoutSeulement && dejaLike) return;
+
+  const maj = (liked, n) => {
+    const b = document.querySelector(`.btn-like[data-like-id="${CSS.escape(storyId)}"]`);
+    if (!b) return;
+    b.classList.toggle("liked", liked);
+    b.setAttribute("aria-pressed", String(liked));
+    b.querySelector(".like-count").textContent = n;
+  };
+  sObj.likedBy = dejaLike ? prevLikedBy.filter((u) => u !== moi.uid) : [...prevLikedBy, moi.uid];
+  sObj.likes = Math.max(0, prevCount + (dejaLike ? -1 : 1));
+  maj(!dejaLike, sObj.likes);
+
+  try {
+    await updateDoc(doc(db, "stories", storyId), {
+      likedBy: dejaLike ? arrayRemove(moi.uid) : arrayUnion(moi.uid),
+      likes: increment(dejaLike ? -1 : 1)
+    });
+  } catch (err) {
+    console.error("like story :", err);
+    sObj.likedBy = prevLikedBy;
+    sObj.likes = prevCount;
+    maj(dejaLike, prevCount);
+    showStoryToast(dict().likeError);
+  }
+}
+
+$("fil").addEventListener("click", async (e) => {
+  // Photo : 1 tap = ouvrir l'article, 2 taps = aimer
+  const photo = e.target.closest(".photo-plein");
+  if (photo) {
+    e.preventDefault();
+    const postEl = photo.closest(".post");
+    const id = postEl.dataset.id, now = Date.now();
+    if (tap.id === id && now - tap.t < 300) {
+      clearTimeout(tap.timer);
+      tap.id = null;
+      coeurAnime(postEl);
+      basculerLike(id, true);
+      return;
+    }
+    tap.id = id; tap.t = now;
+    clearTimeout(tap.timer);
+    tap.timer = setTimeout(() => { tap.id = null; window.location.href = photo.href; }, 300);
+    return;
+  }
+
+// APRÈS
+const btnShare = e.target.closest(".btn-partager");
+if (btnShare) {
+  e.preventDefault();
+  e.stopPropagation();
+  const storyId = btnShare.dataset.shareId;
+  const sObj = stories.find((x) => x.id === storyId);
+  const shareUrl = `${SITE_URL}/article.html?story=${encodeURIComponent(storyId)}`;
+  const title = sObj ? `${sObj.nom || "Vitrine"} — ${nomDeBoutiqueStory(sObj)}` : "Vitrine Vea Market";
+  const texte = sObj ? `${title}\n${sObj.prix ?? ""} ${sObj.devise || ""}`.trim() : title;
+
+  if (await partager({ titre: title, texte, lien: shareUrl, image: sObj?.image })) return;
+
+  try { await navigator.clipboard.writeText(shareUrl); showStoryToast(dict().linkCopied); }
+  catch (_) { showStoryToast(shareUrl); }
+  return;
+}
+
+  const btnRetirer = e.target.closest(".retirer");
+  if (btnRetirer) {
+    e.preventDefault();
+    if (!confirm(dict().confirmRemove)) return;
+    try {
+      const id = btnRetirer.dataset.id;
+      const quotaRef = doc(db, "story_quota", moi.uid);
+      const q = (await getDoc(quotaRef)).data() || {};
+      const lot = writeBatch(db);
+      lot.update(doc(db, "stories", id), { expiresAt: serverTimestamp() });
+      const k = SLOTS.find((s) => q[s]?.id === id);
+      if (k) lot.set(quotaRef, { [k]: { id, exp: serverTimestamp() } }, { merge: true });
+      await lot.commit();
+      stories = stories.filter((s) => s.id !== id);
+      dessiner();
+    } catch (err) { alert("Suppression impossible : " + (err.code || err.message)); }
+    return;
+  }
+
+  const btnLike = e.target.closest(".btn-like");
+  if (btnLike) basculerLike(btnLike.dataset.likeId);
+});
+
+  // Compatible avec les anciennes WebView Android (pas de createImageBitmap)
+  async function reduire(fichier) {
+    const url = URL.createObjectURL(fichier);
+    try {
+      const img = await new Promise((ok, non) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => non(new Error("image illisible"));
+        im.src = url;
+      });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((ok, non) => c.toBlob((b) => b ? ok(b) : non(new Error("image illisible")), "image/jpeg", 0.82));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  const fermer = () => {
+    $("feuille").classList.remove("ouverte");
+    $("formulaire").reset();
+    $("apercu").style.display = "none";
+    $("message").textContent = "";
+    applyLang(lang);
+  };
+const mesActives = () => stories.filter((s) =>
+  s.vendeurId === moi?.uid && finDe(s) > nowServeur()).length;
+
+function ouvrir() {
+  if (mesActives() >= MAX_STORIES) return showStoryToast(dict().limitReached(MAX_STORIES));
+  $("feuille").classList.add("ouverte");
+}
+  $("fermer").onclick = fermer;
+  $("fichier").onchange = () => {
+    const f = $("fichier").files[0];
+    if (!f) return;
+    URL.revokeObjectURL($("apercu").src);
+    $("apercu").src = URL.createObjectURL(f);
+    $("apercu").style.display = "block";
+  };
+
+$("formulaire").onsubmit = async (e) => {
+  e.preventDefault();
+  const bouton = $("publier");
+  bouton.disabled = true;
+  bouton.textContent = dict().publishing;
+  $("message").textContent = "";
+  try {
+    // 1. Trouver un emplacement libre avant d'envoyer la photo
+    const quotaRef = doc(db, "story_quota", moi.uid);
+    const q = (await getDoc(quotaRef)).data() || {};
+    const slot = SLOTS.find((k) => !q[k] || q[k].exp.toMillis() <= nowServeur());
+    if (!slot) throw new Error(dict().limitReached(MAX_STORIES));
+
+    // 2. Envoyer la photo
+    const donnees = new FormData();
+    donnees.append("file", await reduire($("fichier").files[0]));
+    donnees.append("upload_preset", UPLOAD_PRESET);
+    donnees.append("public_id", `stories/${moi.uid}_${Date.now()}`);
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: "POST", body: donnees });
+    const photo = await r.json();
+    if (!r.ok) throw new Error(photo.error?.message || "Envoi de la photo refusé");
+
+    // 3. Créer la story ET réserver l'emplacement dans le même batch
+    const storyRef = doc(collection(db, "stories"));
+    const expiresAt = Timestamp.fromMillis(nowServeur() + DUREE);
+    const lot = writeBatch(db);
+    lot.set(storyRef, {
+      vendeurId: moi.uid,
+      shopName: monNomBoutique(),
+      whatsapp: String(profil.whatsapp || profil.telephone || "").trim(),
+      nom: $("nom").value.trim(),
+      type: $("type").value,
+      prix: Number($("prix").value),
+      devise: $("devise").value,
+      image: photo.secure_url,
+      publicId: photo.public_id,
+      likes: 0,
+      likedBy: [],
+      vues: 0,
+      createdAt: serverTimestamp(),
+      expiresAt
+    });
+    lot.set(quotaRef, { [slot]: { id: storyRef.id, exp: expiresAt } }, { merge: true });
+    await lot.commit();
+
+    fermer();
+    await charger();
+  } catch (err) {
+    console.error(err);
+    $("message").textContent = "Publication échouée : " + err.message;
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = dict().btnPublish;
+  }
+};
+
+(() => {
+  const ind = $("ptr"), SEUIL = 70;
+  let y0 = 0, dy = 0, actif = false, occupe = false;
+
+  addEventListener("touchstart", (e) => {
+    if (occupe || scrollY > 0 || $("feuille").classList.contains("ouverte")) return;
+    y0 = e.touches[0].clientY; dy = 0; actif = true;
+    ind.classList.remove("anim");
+  }, { passive: true });
+
+  addEventListener("touchmove", (e) => {
+    if (!actif) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (!dy) return;
+    ind.style.opacity = Math.min(1, dy / SEUIL);
+    ind.style.transform = `translateY(${Math.min(dy * .5, 90) - 70}px)`;
+    ind.classList.toggle("pret", dy >= SEUIL);
+  }, { passive: true });
+
+  addEventListener("touchend", async () => {
+    if (!actif) return;
+    actif = false;
+    ind.classList.add("anim");
+    if (dy >= SEUIL) {
+      occupe = true;
+      ind.classList.add("charge");
+      ind.style.opacity = 1;
+      ind.style.transform = "translateY(30px)";
+      try { await charger(); showStoryToast(dict().refreshed); } catch (_) {}
+      occupe = false;
+    }
+    ind.classList.remove("charge", "pret");
+    ind.style.opacity = 0;
+    ind.style.transform = "translateY(-70px)";
+    dy = 0;
+  });
+})();
+setInterval(() => {
+  let expire = false;
+  document.querySelectorAll(".post").forEach((p) => {
+    const fin = Number(p.dataset.fin);
+    if (fin <= nowServeur()) { expire = true; return; }
+    const estProprio = p.dataset.vendeurId === moi?.uid;
+    const niv = niveau(fin);
+    const tEl = p.querySelector(".boutique-temps");
+    if (tEl) { tEl.textContent = tempsRestant(fin, estProprio); tEl.className = "boutique-temps " + niv; }
+    const jWrap = p.querySelector(".jauge");
+    if (jWrap) jWrap.className = "jauge " + niv;
+    const jEl = p.querySelector(".jauge i");
+    if (jEl) jEl.style.width = largeur(fin) + "%";
+  });
+  if (expire) dessiner();
+}, 60000);
+</script>
+<script type="module" src="./nav.js"></script>
+</body>
+</html>
